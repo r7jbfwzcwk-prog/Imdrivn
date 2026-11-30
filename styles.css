@@ -3046,3 +3046,30 @@ body.has-terms-consent{overflow:hidden}
   .inspect-vin>.ppsr-powered-notice a{color:#c8c8cc;text-decoration:underline}
   .inspect-vin .btn,.inspect-vin .ppsr-cta{font-size:1.22rem;font-weight:700;letter-spacing:.05em;line-height:1.15;white-space:nowrap;min-height:56px;height:auto;padding:12px 16px;flex-direction:row;gap:0}
 }
+
+/* Listing offer-row CTAs: desktop (>=1024) is option D with a visible gold glow,
+   Lucide magnifier / circle-dollar-sign, "Inspect it" / "Finance it",
+   icons top-aligned with headlines, and 1.22rem bold button text.
+   Below 1024 the new markup is unwrapped and hidden so mobile and tablet
+   match live exactly. */
+@media(max-width:1023px){
+  .offer-row .cta-head,.offer-row .cta-copy{display:contents}
+  .offer-row .cta-ico,.offer-row .cta-title{display:none}
+}
+/* Restore live 760px+ lead-paragraph margin. The live rule is
+   .offer-row>.inspect>p, which does not match through the wrappers
+   in the element tree even when those wrappers are display:contents. */
+@media(min-width:760px) and (max-width:1023px){
+  .offer-row .cta-copy>p{margin-bottom:4px}
+}
+@media(min-width:1024px){
+  .offer-row>.cta-inspect,.offer-row>.cta-finance{padding:18px 18px;box-shadow:0 0 0 1px rgba(217,164,65,.4),0 0 22px rgba(217,164,65,.38),0 0 48px rgba(217,164,65,.2)}
+  .offer-row .cta-head{display:flex;flex-direction:row;align-items:flex-start;gap:14px;margin:0 0 12px;min-width:0}
+  .offer-row .cta-ico{flex:none;display:block;line-height:0;padding:0;color:#e5242b}
+  .offer-row .cta-ico svg{display:block;width:52px;height:52px}
+  .offer-row .cta-copy{min-width:0;flex:1 1 auto}
+  .offer-row .cta-title{margin:0;font-family:var(--font-head);font-style:italic;font-weight:400;text-transform:uppercase;letter-spacing:.08em;line-height:1.15;font-size:1.2rem;color:#f2f2f2}
+  .offer-row .cta-copy>p{margin:7px 0 0}
+  .offer-row .inspect .btn,.offer-row .inspect .finance-cta{font-size:1.22rem;font-weight:700;letter-spacing:.05em;line-height:1.15}
+  .offer-row .inspect .finance-cta-title{font-size:1.22rem;font-weight:700;letter-spacing:.05em;line-height:1.15}
+}
