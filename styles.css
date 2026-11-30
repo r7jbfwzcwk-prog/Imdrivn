@@ -3024,6 +3024,9 @@ body.has-terms-consent{overflow:hidden}
   .inspect-vin>.ppsr-powered-notice{margin:10px 0 0;max-width:100%;font-size:.62rem;line-height:1.4;text-align:left;font-weight:400;letter-spacing:0;text-transform:none;font-style:normal;color:#9a9aa2}
   .inspect-vin>.ppsr-powered-notice a{color:#c8c8cc;text-decoration:underline}
   .inspect-vin .btn,.inspect-vin .ppsr-cta{font-size:1.08rem;font-weight:700;letter-spacing:.02em;line-height:1.15;white-space:nowrap;min-height:56px;height:auto;padding:12px 10px;flex-direction:row;gap:0}
+  .offer-row .inspect .btn,.offer-row .inspect .finance-cta{font-size:1.08rem;font-weight:700;letter-spacing:.02em;line-height:1.15}
+  .offer-row .inspect .finance-cta-title{font-size:1.08rem;font-weight:700;letter-spacing:.02em;line-height:1.15}
+  .offer-row #book-inspect{font-size:.98rem;letter-spacing:0;white-space:nowrap}
 }
 @media(min-width:769px) and (max-width:1023px){
   .inspect-vin-head{display:flex;flex-direction:row;align-items:center;margin:0 0 14px;min-width:0}
@@ -3047,12 +3050,37 @@ body.has-terms-consent{overflow:hidden}
   .inspect-vin .btn,.inspect-vin .ppsr-cta{font-size:1.22rem;font-weight:700;letter-spacing:.05em;line-height:1.15;white-space:nowrap;min-height:56px;height:auto;padding:12px 16px;flex-direction:row;gap:0}
 }
 
-/* Listing offer-row CTAs: desktop (>=1024) is option D with a visible gold glow,
+/* Listing offer-row CTAs: desktop (>=1024) stays option D with a visible gold glow,
    Lucide magnifier / circle-dollar-sign, "Inspect it" / "Finance it",
    icons top-aligned with headlines, and 1.22rem bold button text.
-   Below 1024 the new markup is unwrapped and hidden so mobile and tablet
-   match live exactly. */
-@media(max-width:1023px){
+   On the Performance / red lane (s-performance) the desktop icons are brand gold
+   #d9a441; other lanes keep red icons.
+   Mobile (<=768) is option E: Inspect it has a full red #e5242b outline (same 1px
+   solid + 1px 40% ring as the finance gold outline) and a red glow; Finance it has
+   a gold outline and gold glow. Icons and short headings are shown. No thick left
+   accent. Inspection button type is .98rem / 700 / nowrap; finance stays 1.08rem / 700.
+   Tablet (769-1023) unwraps and hides the new markup so it matches live edce473. */
+@media(max-width:768px){
+  .offer-row .cta-head{display:flex;flex-direction:row;align-items:flex-start;gap:12px;margin:0 0 12px;min-width:0}
+  .offer-row .cta-ico{flex:none;display:block;line-height:0;padding:0}
+  .offer-row .cta-ico svg{display:block;width:44px;height:44px}
+  .offer-row .cta-copy{min-width:0;flex:1 1 auto}
+  .offer-row .cta-title{margin:0;font-family:var(--font-head);font-style:italic;font-weight:400;text-transform:uppercase;letter-spacing:.08em;line-height:1.15;font-size:1.15rem;color:#f2f2f2}
+  .offer-row .cta-copy>p{margin:6px 0 0}
+  .offer-row>.cta-inspect{border:1px solid #e5242b;box-shadow:0 0 0 1px rgba(229,36,43,.4),0 0 22px rgba(229,36,43,.32),0 0 44px rgba(229,36,43,.16)}
+  .offer-row>.cta-inspect .cta-ico{color:#d9a441}
+  .wrap .offer-row>.cta-inspect .btn,.wrap .offer-row>.cta-inspect .btn:hover{
+    background:#e5242b;border-color:#e5242b;color:#111;font-weight:700
+  }
+  .offer-row>.cta-finance{border:1px solid #d9a441;box-shadow:0 0 0 1px rgba(217,164,65,.4),0 0 22px rgba(217,164,65,.38),0 0 48px rgba(217,164,65,.2)}
+  .offer-row>.cta-finance .cta-ico{color:#e5242b}
+  .wrap .offer-row>.cta-finance .btn,.wrap .offer-row>.cta-finance .btn:hover,
+  .wrap .offer-row>.cta-finance .finance-cta,.wrap .offer-row>.cta-finance .finance-cta:hover{
+    background:#d9a441;border-color:#d9a441;color:#111;font-weight:700
+  }
+  .wrap .offer-row>.cta-finance .finance-cta-title{color:#111;font-weight:700}
+}
+@media(min-width:769px) and (max-width:1023px){
   .offer-row .cta-head,.offer-row .cta-copy{display:contents}
   .offer-row .cta-ico,.offer-row .cta-title{display:none}
 }
@@ -3066,6 +3094,7 @@ body.has-terms-consent{overflow:hidden}
   .offer-row>.cta-inspect,.offer-row>.cta-finance{padding:18px 18px;box-shadow:0 0 0 1px rgba(217,164,65,.4),0 0 22px rgba(217,164,65,.38),0 0 48px rgba(217,164,65,.2)}
   .offer-row .cta-head{display:flex;flex-direction:row;align-items:flex-start;gap:14px;margin:0 0 12px;min-width:0}
   .offer-row .cta-ico{flex:none;display:block;line-height:0;padding:0;color:#e5242b}
+  .s-performance .offer-row .cta-ico{color:#d9a441}
   .offer-row .cta-ico svg{display:block;width:52px;height:52px}
   .offer-row .cta-copy{min-width:0;flex:1 1 auto}
   .offer-row .cta-title{margin:0;font-family:var(--font-head);font-style:italic;font-weight:400;text-transform:uppercase;letter-spacing:.08em;line-height:1.15;font-size:1.2rem;color:#f2f2f2}
