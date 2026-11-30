@@ -318,7 +318,7 @@ function detectOwnExtras() {
   if (!ownExtraTask) {
     ownExtraTask = (async () => {
       if (!sb) return '';
-      const cols = ['full_name', 'state', 'marketing_opt_in', 'marketing_opt_out_at', 'welcomed_at'];
+      const cols = ['full_name', 'state', 'marketing_opt_in', 'marketing_opt_out_at', 'welcomed_at', 'terms_accepted_at', 'terms_version'];
       const results = await Promise.all(cols.map(col => sb.from('profiles').select(col).limit(1).then(res => res.error ? '' : col).catch(() => '')));
       const found = results.filter(Boolean);
       ownExtraCols = found.length ? ',' + found.join(',') : '';
@@ -494,6 +494,27 @@ const Auth = {
     const res = await sb.from('profiles').update({ welcomed_at: stamp }).eq('id', this.user.id).is('welcomed_at', null);
     if (res.error) this.profile.welcomed_at = null;
   },
+  termsVersion: '2026-11-27',
+  needsTerms() {
+    const profile = this.profile;
+    if (!this.user || !profile || !Object.prototype.hasOwnProperty.call(profile, 'terms_accepted_at')) return false;
+    return !profile.terms_accepted_at;
+  },
+  async acceptTerms() {
+    if (!this.user) return false;
+    if (this.profile && Object.prototype.hasOwnProperty.call(this.profile, 'terms_accepted_at') && this.profile.terms_accepted_at) return true;
+    if (!sb) return false;
+    await detectOwnExtras();
+    if (!ownExtraCols.includes('terms_accepted_at')) return false;
+    const stamp = new Date().toISOString();
+    const patch = { terms_accepted_at: stamp };
+    if (ownExtraCols.includes('terms_version')) patch.terms_version = this.termsVersion;
+    const res = await sb.from('profiles').update(patch).eq('id', this.user.id).is('terms_accepted_at', null).select(ownProfileCols()).maybeSingle();
+    if (res.error) return false;
+    if (res.data) this.profile = res.data;
+    else if (this.profile) Object.assign(this.profile, patch);
+    return !!(this.profile && this.profile.terms_accepted_at);
+  },
   emit() { this.listeners.forEach(fn => { try { fn(); } catch (e) {} }); },
   async sync() {
     if (!this.user) { this.profile = null; this.location = null; this.likes = new Set(); this.saves = new Set(); return; }
@@ -625,6 +646,7 @@ const Auth = {
     if (data.session) {
       await this.refreshUser();
       if (pending) { try { await AccountSettings.setLocation(pending); } catch (e) {} }
+      try { await this.acceptTerms(); } catch (e) {}
       return { confirmed: true };
     }
     return { confirmed: false };
