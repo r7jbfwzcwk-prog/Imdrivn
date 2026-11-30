@@ -1200,6 +1200,13 @@ body.is-sell .bnav .plus{border-color:transparent;background:linear-gradient(#00
 .vin-terms-note{margin:0;color:#c8c8cc;font-size:.85rem;line-height:1.45}
 .vin-terms-note a{color:#d9a441;text-decoration:underline}
 .vin-outage .vin-kicker{margin:0 0 8px}
+.ppsr-powered{display:grid;justify-items:center;gap:12px;margin:28px 0 4px;padding:20px 12px 8px;text-align:center}
+.ppsr-powered-mark{display:block;line-height:0;padding:20px;box-sizing:content-box}
+.ppsr-powered-mark img{display:block;width:60px;height:auto;border:0;background:transparent}
+.ppsr-powered-notice{margin:0;max-width:36em;color:#9a9aa2;font-size:.72rem;line-height:1.45;font-weight:400;letter-spacing:0;text-transform:none;font-style:normal}
+.ppsr-powered-notice a{color:#c8c8cc;text-decoration:underline}
+@media(min-width:820px){.vin-flow .ppsr-powered{margin-top:32px;padding-top:24px}.vin-flow .ppsr-powered-mark img{width:72px}.vin-flow .ppsr-powered-notice{font-size:.75rem}}
+
 .inspect .btn:hover{border-color:#d9a441;background:rgba(217,164,65,.08)}
 .s-daily .inspect .btn,.s-daily .inspect .btn:hover{border-color:#2f7bff;color:#2f7bff}
 .s-daily .inspect .btn:hover{background:rgba(47,123,255,.08)}
@@ -3004,4 +3011,38 @@ body.has-terms-consent{overflow:hidden}
 }
 @media(min-width:769px){
  .terms-consent .terms-ticks label{font-size:.9rem}
+}
+
+/* Listing advert VIN card: badge to the left of GET OFFICIAL VIN CHECK. Mobile / tablet / desktop are separate. */
+@media(max-width:768px){
+  .inspect-vin-head{display:flex;flex-direction:row;align-items:center;margin:0 0 12px;min-width:0}
+  .inspect-vin-head .ppsr-powered-mark{flex:none;display:block;line-height:0;padding:20px;box-sizing:content-box}
+  .inspect-vin-head .ppsr-powered-mark img{display:block;width:60px;height:auto;border:0;background:transparent}
+  .inspect-vin-copy{min-width:0;flex:1 1 auto;padding:0}
+  .inspect-vin-title{margin:0;font-size:1.2rem;line-height:1.2;min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:balance}
+  .inspect-vin-sub{margin:6px 0 0;font-family:var(--font-body);font-style:normal;font-weight:500;letter-spacing:0;text-transform:none;font-size:.72rem;line-height:1.3;color:var(--c-muted)}
+  .inspect-vin>.ppsr-powered-notice{margin:10px 0 0;max-width:100%;font-size:.62rem;line-height:1.4;text-align:left;font-weight:400;letter-spacing:0;text-transform:none;font-style:normal;color:#9a9aa2}
+  .inspect-vin>.ppsr-powered-notice a{color:#c8c8cc;text-decoration:underline}
+  .inspect-vin .btn,.inspect-vin .ppsr-cta{font-size:1.08rem;font-weight:700;letter-spacing:.02em;line-height:1.15;white-space:nowrap;min-height:56px;height:auto;padding:12px 10px;flex-direction:row;gap:0}
+}
+@media(min-width:769px) and (max-width:1023px){
+  .inspect-vin-head{display:flex;flex-direction:row;align-items:center;margin:0 0 14px;min-width:0}
+  .inspect-vin-head .ppsr-powered-mark{flex:none;display:block;line-height:0;padding:20px;box-sizing:content-box}
+  .inspect-vin-head .ppsr-powered-mark img{display:block;width:60px;height:auto;border:0;background:transparent}
+  .inspect-vin-copy{min-width:0;flex:1 1 auto;padding:0}
+  .inspect-vin-title{margin:0;font-size:1rem;line-height:1.2;min-width:0;white-space:normal;hyphens:none}
+  .inspect-vin-sub{margin:7px 0 0;font-family:var(--font-body);font-style:normal;font-weight:500;letter-spacing:0;text-transform:none;font-size:.72rem;line-height:1.3;color:var(--c-muted)}
+  .inspect-vin>.ppsr-powered-notice{margin:12px 0 0;max-width:100%;font-size:.65rem;line-height:1.4;text-align:left;font-weight:400;letter-spacing:0;text-transform:none;font-style:normal;color:#9a9aa2}
+  .inspect-vin>.ppsr-powered-notice a{color:#c8c8cc;text-decoration:underline}
+}
+@media(min-width:1024px){
+  .inspect-vin-head{display:flex;flex-direction:row;align-items:center;margin:0 0 16px;min-width:0}
+  .inspect-vin-head .ppsr-powered-mark{flex:none;display:block;line-height:0;padding:20px;box-sizing:content-box}
+  .inspect-vin-head .ppsr-powered-mark img{display:block;width:60px;height:auto;border:0;background:transparent}
+  .inspect-vin-copy{min-width:0;flex:1 1 auto;padding:0}
+  .inspect-vin-title{margin:0;font-size:1.3rem;line-height:1.15;min-width:0;white-space:normal;hyphens:none}
+  .inspect-vin-sub{margin:8px 0 0;font-family:var(--font-body);font-style:normal;font-weight:500;letter-spacing:0;text-transform:none;font-size:.72rem;line-height:1.3;color:var(--c-muted)}
+  .inspect-vin>.ppsr-powered-notice{margin:12px 0 0;max-width:100%;font-size:.65rem;line-height:1.4;text-align:left;font-weight:400;letter-spacing:0;text-transform:none;font-style:normal;color:#9a9aa2}
+  .inspect-vin>.ppsr-powered-notice a{color:#c8c8cc;text-decoration:underline}
+  .inspect-vin .btn,.inspect-vin .ppsr-cta{font-size:1.22rem;font-weight:700;letter-spacing:.05em;line-height:1.15;white-space:nowrap;min-height:56px;height:auto;padding:12px 16px;flex-direction:row;gap:0}
 }
