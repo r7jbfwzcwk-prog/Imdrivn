@@ -3268,3 +3268,40 @@ body.has-terms-consent{overflow:hidden}
     box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 22px rgba(255,255,255,.38),0 0 48px rgba(255,255,255,.2)
   }
 }
+
+
+/* Desktop (min-width 1024) vehicle advert boxes: match iPad colours from
+   vin-card-white-glow-all. Inspect It gets the solid #e5242b border and red
+   glow, gold icon and solid red button. Finance It gets the solid #d9a441
+   border and gold glow, red icon and solid gold button. The VIN check card
+   keeps the existing 1px var(--c-line) border and the white glow, matching
+   iPad. Desktop type sizes and layout stay as they are. Mobile (max-width
+   768) and tablet (769-1023) are not changed. */
+@media(min-width:1024px){
+  .offer-row>.cta-inspect{
+    border:1px solid #e5242b;
+    box-shadow:0 0 0 1px rgba(229,36,43,.4),0 0 22px rgba(229,36,43,.32),0 0 44px rgba(229,36,43,.16)
+  }
+  .offer-row>.cta-inspect .cta-ico{color:#d9a441}
+  .s-performance .offer-row>.cta-inspect .cta-ico,
+  .s-bikes .offer-row>.cta-inspect .cta-ico{color:#d9a441}
+  .wrap .offer-row>.cta-inspect .btn,.wrap .offer-row>.cta-inspect .btn:hover{
+    background:#e5242b;border-color:#e5242b;color:#111;font-weight:700
+  }
+  .offer-row>.cta-finance{
+    border:1px solid #d9a441;
+    box-shadow:0 0 0 1px rgba(217,164,65,.4),0 0 22px rgba(217,164,65,.38),0 0 48px rgba(217,164,65,.2)
+  }
+  .offer-row>.cta-finance .cta-ico{color:#e5242b}
+  .s-performance .offer-row>.cta-finance .cta-ico,
+  .s-bikes .offer-row>.cta-finance .cta-ico{color:#e5242b}
+  .wrap .offer-row>.cta-finance .btn,.wrap .offer-row>.cta-finance .btn:hover,
+  .wrap .offer-row>.cta-finance .finance-cta,.wrap .offer-row>.cta-finance .finance-cta:hover{
+    background:#d9a441;border-color:#d9a441;color:#111;font-weight:700
+  }
+  .wrap .offer-row>.cta-finance .finance-cta-title{color:#111;font-weight:700}
+  .offer-stack>.inspect-vin{
+    border:1px solid var(--c-line);
+    box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 22px rgba(255,255,255,.38),0 0 48px rgba(255,255,255,.2)
+  }
+}
