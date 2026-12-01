@@ -3102,3 +3102,22 @@ body.has-terms-consent{overflow:hidden}
   .offer-row .inspect .btn,.offer-row .inspect .finance-cta{font-size:1.22rem;font-weight:700;letter-spacing:.05em;line-height:1.15}
   .offer-row .inspect .finance-cta-title{font-size:1.22rem;font-weight:700;letter-spacing:.05em;line-height:1.15}
 }
+
+/* Powered by PPSR logo in the listing VIN card: soft white drop-shadow halo. Artwork is untouched. Mobile (<=768) and desktop (>=1024) only; tablet (769-1023) unchanged. */
+@keyframes ppsr-logo-pulse{
+  0%,100%{filter:drop-shadow(0 0 4px rgba(255,255,255,.28)) drop-shadow(0 0 10px rgba(255,255,255,.12))}
+  25%{filter:drop-shadow(0 0 6px rgba(255,255,255,.45)) drop-shadow(0 0 14px rgba(255,255,255,.22))}
+  41%{filter:drop-shadow(0 0 8px rgba(255,255,255,.62)) drop-shadow(0 0 18px rgba(255,255,255,.32)) drop-shadow(0 0 28px rgba(255,255,255,.14))}
+  44%,48%{filter:drop-shadow(0 0 2px rgba(255,255,255,.16)) drop-shadow(0 0 6px rgba(255,255,255,.06))}
+  51%,60%{filter:drop-shadow(0 0 10px rgba(255,255,255,.75)) drop-shadow(0 0 20px rgba(255,255,255,.36)) drop-shadow(0 0 32px rgba(255,255,255,.16))}
+  80%{filter:drop-shadow(0 0 6px rgba(255,255,255,.4)) drop-shadow(0 0 12px rgba(255,255,255,.16))}
+}
+@media(max-width:768px),(min-width:1024px){
+  .inspect-vin .ppsr-powered-mark img{
+    filter:drop-shadow(0 0 4px rgba(255,255,255,.28)) drop-shadow(0 0 10px rgba(255,255,255,.12));
+    animation:ppsr-logo-pulse 2.2s linear infinite
+  }
+}
+@media(prefers-reduced-motion:reduce) and (max-width:768px),(prefers-reduced-motion:reduce) and (min-width:1024px){
+  .inspect-vin .ppsr-powered-mark img{animation:none;filter:drop-shadow(0 0 4px rgba(255,255,255,.22))}
+}
