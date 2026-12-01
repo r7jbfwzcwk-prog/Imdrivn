@@ -3059,7 +3059,11 @@ body.has-terms-consent{overflow:hidden}
    solid + 1px 40% ring as the finance gold outline) and a red glow; Finance it has
    a gold outline and gold glow. Icons and short headings are shown. No thick left
    accent. Inspection button type is .98rem / 700 / nowrap; finance stays 1.08rem / 700.
-   Tablet (769-1023) unwraps and hides the new markup so it matches live edce473. */
+   Tablet (769-1023, including iPad 820) uses the same option E treatment as mobile,
+   laid out side-by-side: Inspect it has a full red #e5242b outline and red glow,
+   a gold magnifier and a solid red button; Finance it has a gold outline and gold
+   glow, a red dollar icon and a solid gold button. The Powered by PPSR logo glow
+   is on. Mobile and desktop are unchanged. */
 @media(max-width:768px){
   .offer-row .cta-head{display:flex;flex-direction:row;align-items:flex-start;gap:12px;margin:0 0 12px;min-width:0}
   .offer-row .cta-ico{flex:none;display:block;line-height:0;padding:0}
@@ -3081,13 +3085,39 @@ body.has-terms-consent{overflow:hidden}
   .wrap .offer-row>.cta-finance .finance-cta-title{color:#111;font-weight:700}
 }
 @media(min-width:769px) and (max-width:1023px){
-  .offer-row .cta-head,.offer-row .cta-copy{display:contents}
-  .offer-row .cta-ico,.offer-row .cta-title{display:none}
+  .offer-row>.cta-inspect,.offer-row>.cta-finance{padding:18px 18px}
+  .offer-row .cta-head{display:flex;flex-direction:row;align-items:flex-start;gap:12px;margin:0 0 12px;min-width:0}
+  .offer-row .cta-ico{flex:none;display:block;line-height:0;padding:0}
+  .offer-row .cta-ico svg{display:block;width:44px;height:44px}
+  .offer-row .cta-copy{min-width:0;flex:1 1 auto}
+  .offer-row .cta-title{margin:0;font-family:var(--font-head);font-style:italic;font-weight:400;text-transform:uppercase;letter-spacing:.08em;line-height:1.15;font-size:1.15rem;color:#f2f2f2}
+  .offer-row .cta-copy>p{margin:6px 0 0}
+  .offer-row>.cta-inspect{border:1px solid #e5242b;box-shadow:0 0 0 1px rgba(229,36,43,.4),0 0 22px rgba(229,36,43,.32),0 0 44px rgba(229,36,43,.16)}
+  .offer-row>.cta-inspect .cta-ico{color:#d9a441}
+  .wrap .offer-row>.cta-inspect .btn,.wrap .offer-row>.cta-inspect .btn:hover{
+    background:#e5242b;border-color:#e5242b;color:#111;font-weight:700
+  }
+  .offer-row>.cta-finance{border:1px solid #d9a441;box-shadow:0 0 0 1px rgba(217,164,65,.4),0 0 22px rgba(217,164,65,.38),0 0 48px rgba(217,164,65,.2)}
+  .offer-row>.cta-finance .cta-ico{color:#e5242b}
+  .wrap .offer-row>.cta-finance .btn,.wrap .offer-row>.cta-finance .btn:hover,
+  .wrap .offer-row>.cta-finance .finance-cta,.wrap .offer-row>.cta-finance .finance-cta:hover{
+    background:#d9a441;border-color:#d9a441;color:#111;font-weight:700
+  }
+  .wrap .offer-row>.cta-finance .finance-cta-title{color:#111;font-weight:700}
+  .offer-row .inspect .btn,.offer-row .inspect .finance-cta{font-size:1.08rem;font-weight:700;letter-spacing:.02em;line-height:1.15}
+  .offer-row .inspect .finance-cta-title{font-size:1.08rem;font-weight:700;letter-spacing:.02em;line-height:1.15}
+  .offer-row #book-inspect{font-size:.98rem;letter-spacing:0;white-space:nowrap}
+  .inspect-vin .btn,.inspect-vin .ppsr-cta{font-size:1.08rem;font-weight:700;letter-spacing:.02em;line-height:1.15;white-space:nowrap;min-height:56px;height:auto;padding:12px 10px;flex-direction:row;gap:0}
+  .inspect-vin .ppsr-powered-mark img{
+    filter:drop-shadow(0 0 4px rgba(255,255,255,.28)) drop-shadow(0 0 10px rgba(255,255,255,.12));
+    animation:ppsr-logo-pulse 2.2s linear infinite
+  }
 }
-/* Restore live 760px+ lead-paragraph margin. The live rule is
-   .offer-row>.inspect>p, which does not match through the wrappers
-   in the element tree even when those wrappers are display:contents. */
-@media(min-width:760px) and (max-width:1023px){
+@media(prefers-reduced-motion:reduce) and (min-width:769px) and (max-width:1023px){
+  .inspect-vin .ppsr-powered-mark img{animation:none;filter:drop-shadow(0 0 4px rgba(255,255,255,.22))}
+}
+/* Large-phone (760-768) lead-paragraph margin. Unchanged from live. Tablet (769-1023) no longer unwraps the CTA wrappers, so it is not included here. */
+@media(min-width:760px) and (max-width:768px){
   .offer-row .cta-copy>p{margin-bottom:4px}
 }
 @media(min-width:1024px){
@@ -3120,4 +3150,121 @@ body.has-terms-consent{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce) and (max-width:768px),(prefers-reduced-motion:reduce) and (min-width:1024px){
   .inspect-vin .ppsr-powered-mark img{animation:none;filter:drop-shadow(0 0 4px rgba(255,255,255,.22))}
+}
+
+
+/* GET PPSR REPORT button on the listing VIN card: brief solid fill, then back to outline.
+   Same motion on mobile, tablet and desktop, with a separate rule block for each breakpoint.
+   On Performance the fill is solid #e5242b with white text, every 3.5s.
+   Other categories use the same motion with their own accent (white text on Daily / 4x4, #111 on Supercars / Bikes).
+   Applies only to .inspect-vin .vin-order .ppsr-cta, not Ask the seller, not dialogs.
+   Mobile and desktop typography stay as live. Tablet typography for this button is the mobile match from the iPad Option B block above. */
+@keyframes ppsr-cta-fill-performance{
+  0%,32%,100%{background-color:transparent;color:#e5242b}
+  8%,22%{background-color:#e5242b;color:#fff}
+}
+@keyframes ppsr-cta-fill-daily{
+  0%,32%,100%{background-color:transparent;color:#2f7bff}
+  8%,22%{background-color:#2f7bff;color:#fff}
+}
+@keyframes ppsr-cta-fill-4x4{
+  0%,32%,100%{background-color:transparent;color:#1ea34a}
+  8%,22%{background-color:#1ea34a;color:#fff}
+}
+@keyframes ppsr-cta-fill-supercars{
+  0%,32%,100%{background-color:transparent;color:#d9a441}
+  8%,22%{background-color:#d9a441;color:#111}
+}
+@keyframes ppsr-cta-fill-bikes{
+  0%,32%,100%{background-color:transparent;color:#14d4c8}
+  8%,22%{background-color:#14d4c8;color:#111}
+}
+@media(max-width:768px){
+  .inspect-vin .vin-order .ppsr-cta{
+    transition:none;
+    animation:ppsr-cta-fill-performance 3.5s ease-in-out infinite
+  }
+  .s-daily .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-daily}
+  .s-4x4 .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-4x4}
+  .s-performance .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-performance}
+  .s-supercars .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-supercars}
+  .s-bikes .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-bikes}
+}
+@media(prefers-reduced-motion:reduce) and (max-width:768px){
+  .inspect-vin .vin-order .ppsr-cta,
+  .s-daily .inspect-vin .vin-order .ppsr-cta,
+  .s-4x4 .inspect-vin .vin-order .ppsr-cta,
+  .s-performance .inspect-vin .vin-order .ppsr-cta,
+  .s-supercars .inspect-vin .vin-order .ppsr-cta,
+  .s-bikes .inspect-vin .vin-order .ppsr-cta{
+    animation:none;
+    background-color:transparent
+  }
+}
+@media(min-width:769px) and (max-width:1023px){
+  .inspect-vin .vin-order .ppsr-cta{
+    transition:none;
+    animation:ppsr-cta-fill-performance 3.5s ease-in-out infinite
+  }
+  .s-daily .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-daily}
+  .s-4x4 .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-4x4}
+  .s-performance .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-performance}
+  .s-supercars .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-supercars}
+  .s-bikes .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-bikes}
+}
+@media(prefers-reduced-motion:reduce) and (min-width:769px) and (max-width:1023px){
+  .inspect-vin .vin-order .ppsr-cta,
+  .s-daily .inspect-vin .vin-order .ppsr-cta,
+  .s-4x4 .inspect-vin .vin-order .ppsr-cta,
+  .s-performance .inspect-vin .vin-order .ppsr-cta,
+  .s-supercars .inspect-vin .vin-order .ppsr-cta,
+  .s-bikes .inspect-vin .vin-order .ppsr-cta{
+    animation:none;
+    background-color:transparent
+  }
+}
+@media(min-width:1024px){
+  .inspect-vin .vin-order .ppsr-cta{
+    transition:none;
+    animation:ppsr-cta-fill-performance 3.5s ease-in-out infinite
+  }
+  .s-daily .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-daily}
+  .s-4x4 .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-4x4}
+  .s-performance .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-performance}
+  .s-supercars .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-supercars}
+  .s-bikes .inspect-vin .vin-order .ppsr-cta{animation-name:ppsr-cta-fill-bikes}
+}
+@media(prefers-reduced-motion:reduce) and (min-width:1024px){
+  .inspect-vin .vin-order .ppsr-cta,
+  .s-daily .inspect-vin .vin-order .ppsr-cta,
+  .s-4x4 .inspect-vin .vin-order .ppsr-cta,
+  .s-performance .inspect-vin .vin-order .ppsr-cta,
+  .s-supercars .inspect-vin .vin-order .ppsr-cta,
+  .s-bikes .inspect-vin .vin-order .ppsr-cta{
+    animation:none;
+    background-color:transparent
+  }
+}
+
+
+/* Listing advert VIN card (GET OFFICIAL VIN CHECK): keep the existing
+   1px var(--c-line) outline and add a white glow, using the same ring
+   plus soft outer glow structure as the Inspect It / Finance It boxes
+   (1px 40% ring, 22px and 48px spreads) in white. The border colour is
+   not changed. Separate media blocks per platform. This does not change
+   the GET PPSR REPORT button and does not add a text glow or keyline. */
+@media(max-width:768px){
+  .offer-stack>.inspect-vin{
+    box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 22px rgba(255,255,255,.38),0 0 48px rgba(255,255,255,.2)
+  }
+}
+@media(min-width:769px) and (max-width:1023px){
+  .offer-stack>.inspect-vin{
+    box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 22px rgba(255,255,255,.38),0 0 48px rgba(255,255,255,.2)
+  }
+}
+@media(min-width:1024px){
+  .offer-stack>.inspect-vin{
+    box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 22px rgba(255,255,255,.38),0 0 48px rgba(255,255,255,.2)
+  }
 }
