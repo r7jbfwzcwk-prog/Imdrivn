@@ -3094,7 +3094,7 @@ body.has-terms-consent{overflow:hidden}
   .offer-row>.cta-inspect,.offer-row>.cta-finance{padding:18px 18px;box-shadow:0 0 0 1px rgba(217,164,65,.4),0 0 22px rgba(217,164,65,.38),0 0 48px rgba(217,164,65,.2)}
   .offer-row .cta-head{display:flex;flex-direction:row;align-items:flex-start;gap:14px;margin:0 0 12px;min-width:0}
   .offer-row .cta-ico{flex:none;display:block;line-height:0;padding:0;color:#e5242b}
-  .s-performance .offer-row .cta-ico{color:#d9a441}
+  .s-performance .offer-row .cta-ico,.s-bikes .offer-row .cta-ico{color:#d9a441}
   .offer-row .cta-ico svg{display:block;width:52px;height:52px}
   .offer-row .cta-copy{min-width:0;flex:1 1 auto}
   .offer-row .cta-title{margin:0;font-family:var(--font-head);font-style:italic;font-weight:400;text-transform:uppercase;letter-spacing:.08em;line-height:1.15;font-size:1.2rem;color:#f2f2f2}
