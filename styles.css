@@ -3324,3 +3324,14 @@ body.has-terms-consent{overflow:hidden}
     box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 22px rgba(255,255,255,.38),0 0 48px rgba(255,255,255,.2)
   }
 }
+
+/* Desktop listing page: category and heading above the photos, bigger price and username below. Desktop only. */
+@media (min-width:1024px){
+  .detail>div:first-child{display:flex;flex-direction:column}
+  .detail>div:first-child>.eyebrow{order:-2;margin-top:0!important;margin-bottom:var(--s-2)}
+  .detail>div:first-child>h1{order:-1;margin-bottom:var(--s-4)}
+  .detail>div:first-child>.price{margin-top:var(--s-5);font-size:2rem;font-weight:700;line-height:1.1;letter-spacing:0}
+  .detail>div:first-child>.seller-line .handle{font-size:1.375rem;gap:5px}
+  .detail>div:first-child>.seller-line .handle .i,.detail>div:first-child>.seller-line .handle .ck{width:1.1em;height:1.1em}
+  .detail>div:first-child>.seller-line .handle .online{width:10px;height:10px}
+}
