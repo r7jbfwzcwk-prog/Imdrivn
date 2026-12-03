@@ -1247,6 +1247,24 @@ function applyListingSort(q, sort) {
   if (sort && sort !== 'new') q = q.order('created_at', { ascending: false });
   return q.order('id', { ascending: false });
 }
+function sortListingsBySavedAt(listings, saves) {
+  const at = new Map();
+  (saves || []).forEach(row => {
+    if (!row || !row.listing_id) return;
+    const t = Date.parse(row.created_at || '');
+    at.set(row.listing_id, Number.isFinite(t) ? t : 0);
+  });
+  return (listings || []).slice().sort((a, b) => {
+    const tb = at.get(b && b.id) || 0;
+    const ta = at.get(a && a.id) || 0;
+    if (tb !== ta) return tb - ta;
+    const ida = String((a && a.id) || '');
+    const idb = String((b && b.id) || '');
+    if (idb > ida) return 1;
+    if (idb < ida) return -1;
+    return 0;
+  });
+}
 function cylinderCount(value) {
   if (value == null || value === '' || value === 'electric') return null;
   const n = +value;
@@ -1572,19 +1590,30 @@ const ListingStore = {
     if (!sb) return [];
     await Auth.ready;
     await Presence.ready;
+    if (saved) return this.pageSaved({ from, to, filters });
     let q = sb.from('listings').select(listingSelect()).eq('status', 'active');
     if (mode && mode !== 'all') q = q.eq('mode', mode);
-    if (saved) {
-      if (!Auth.user) return [];
-      const ids = [...Auth.saves];
-      if (!ids.length) return [];
-      q = q.in('id', ids);
-    }
     q = applyListingFilters(q, filters);
-    q = applyListingSort(q, saved ? 'new' : sort);
+    q = applyListingSort(q, sort);
     const { data, error } = await q.range(from, to);
     if (error) throw new Error(dbMessage(error));
     return this.remember((data || []).map(mapListing));
+  },
+  async pageSaved({ from, to, filters }) {
+    if (!Auth.user) return [];
+    const { data: saveRows, error: saveErr } = await sb.from('saves').select('listing_id, created_at').eq('user_id', Auth.user.id).order('created_at', { ascending: false }).order('listing_id', { ascending: false });
+    if (saveErr) throw new Error(dbMessage(saveErr));
+    const stamps = saveRows || [];
+    if (!stamps.length) return [];
+    const ids = stamps.map(row => row.listing_id);
+    let q = sb.from('listings').select(listingSelect()).eq('status', 'active').in('id', ids);
+    q = applyListingFilters(q, filters);
+    const { data, error } = await q;
+    if (error) throw new Error(dbMessage(error));
+    const rows = sortListingsBySavedAt((data || []).map(mapListing), stamps);
+    const start = Math.max(0, from | 0);
+    const end = to == null ? rows.length : Math.max(start, (to | 0) + 1);
+    return this.remember(rows.slice(start, end));
   },
   async inventory({ mode, filters, limit }) {
     const cap = Math.min(500, Math.max(1, limit || 500));
