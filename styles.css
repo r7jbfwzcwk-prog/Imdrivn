@@ -1250,6 +1250,66 @@ body.is-sell .bnav .plus{border-color:transparent;background:linear-gradient(#00
   .vin-flow .vin-cert-thumb{width:148px;height:209px}
   .vin-flow .vin-cert-actions{flex-direction:column;align-items:stretch;gap:12px;min-width:220px;margin-left:auto}
 }
+/* VIN confirm Pay option A: desktop and tablet only. New classes are hidden/contents by default so mobile is unchanged. */
+.vin-pay-cluster{display:contents}
+.vin-pay-terms-col{display:contents}
+.vin-pay-powered{display:none}
+.vin-pay-licence{display:none}
+.vin-pay-lock,.vin-pay-secure{display:none}
+.vin-pay-stripe{display:none}
+@media(max-width:379px){
+  .vin-flow #vin-pay.is-pay-ready{letter-spacing:.12em;white-space:nowrap}
+}
+@media(max-width:768px){
+  .vin-flow.is-vin-pay .vin-pay-licence{display:flex;justify-content:flex-end;align-items:center;margin:0}
+  .vin-flow.is-vin-pay .vin-pay-licence .ppsr-powered-notice{display:none}
+  .vin-flow.is-vin-pay .vin-pay-stripe{display:block;flex:none;line-height:0}
+  .vin-flow.is-vin-pay .vin-pay-stripe img{display:block;width:105px;height:auto;border:0;background:transparent}
+}
+@media(min-width:769px) and (max-width:1023px){
+  .vin-flow .vin-panel{position:relative}
+  .vin-flow.is-vin-pay .vin-panel{gap:13px}
+  .vin-flow .vin-panel>p{margin:0;padding-right:128px;box-sizing:border-box}
+  .vin-flow .vin-panel>p:first-child{min-height:48px}
+  .vin-flow #vin-back{position:absolute;top:16px;right:16px;z-index:2}
+  .vin-flow.is-vin-pay aside.ppsr-powered{display:none}
+  .vin-flow .vin-pay-cluster{display:grid;gap:9px}
+  .vin-flow .vin-pay-terms-col{display:grid;gap:9px;min-width:0;padding-right:128px;box-sizing:border-box;position:relative}
+  .vin-flow .vin-pay-powered{display:block;position:absolute;right:0;bottom:0;z-index:1;margin:0;line-height:0}
+  .vin-flow .vin-panel #vin-err:empty{display:none}
+  .vin-flow .vin-panel .auth-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:12px;width:100%}
+  .vin-flow .vin-pay-licence{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 0}
+  .vin-flow .vin-pay-licence .ppsr-powered-notice{margin:0;text-align:left;max-width:none;font-size:.72rem;line-height:calc(1.45em + 1px);flex:1 1 auto;min-width:0}
+  .vin-flow .vin-pay-stripe{display:block;flex:none;line-height:0}
+  .vin-flow .vin-pay-stripe img{display:block;width:110px;height:auto;border:0;background:transparent}
+  .vin-flow #vin-pay{flex:1 1 100%;width:100%;order:1;min-height:72px;height:auto;padding:0 28px;border-radius:10px;border:0;background:#d9a441;border-color:#d9a441;color:#111;font-size:1.15rem;font-weight:800;letter-spacing:.08em;line-height:1.1;gap:12px;white-space:nowrap}
+  .vin-flow #vin-pay:disabled{background:#4a3a1a;border-color:#4a3a1a;color:#8a7a52;opacity:1}
+  .vin-flow #vin-pay.is-pay-ready .vin-pay-lock{display:block;width:20px;height:20px;flex:none}
+  .vin-flow #vin-pay.is-pay-ready .vin-pay-secure{display:inline}
+  .vin-flow #vin-free{order:2}
+}
+@media(min-width:1024px){
+  .vin-flow .vin-panel{position:relative}
+  .vin-flow.is-vin-pay .vin-panel{gap:13px}
+  .vin-flow .vin-panel>p{margin:0;padding-right:136px;box-sizing:border-box}
+  .vin-flow .vin-panel>p:first-child{min-height:48px}
+  .vin-flow #vin-back{position:absolute;top:18px;right:18px;z-index:2}
+  .vin-flow.is-vin-pay aside.ppsr-powered{display:none}
+  .vin-flow .vin-pay-cluster{display:grid;gap:9px}
+  .vin-flow .vin-pay-terms-col{display:grid;gap:9px;min-width:0;padding-right:136px;box-sizing:border-box;position:relative}
+  .vin-flow .vin-pay-powered{display:block;position:absolute;right:0;bottom:0;z-index:1;margin:0;line-height:0}
+  .vin-flow .vin-panel #vin-err:empty{display:none}
+  .vin-flow .vin-panel .auth-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:12px;width:100%}
+  .vin-flow .vin-pay-licence{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;margin:8px 0 0}
+  .vin-flow .vin-pay-licence .ppsr-powered-notice{margin:0;text-align:left;max-width:none;font-size:.72rem;line-height:calc(1.45em + 1px);flex:1 1 auto;min-width:0}
+  .vin-flow .vin-pay-stripe{display:block;flex:none;line-height:0}
+  .vin-flow .vin-pay-stripe img{display:block;width:124px;height:auto;border:0;background:transparent}
+  .vin-flow #vin-pay{flex:1 1 100%;width:100%;order:1;min-height:76px;height:auto;padding:0 28px;border-radius:10px;border:0;background:#d9a441;border-color:#d9a441;color:#111;font-size:1.2rem;font-weight:800;letter-spacing:.08em;line-height:1.1;gap:12px;white-space:nowrap}
+  .vin-flow #vin-pay:disabled{background:#4a3a1a;border-color:#4a3a1a;color:#8a7a52;opacity:1}
+  .vin-flow #vin-pay.is-pay-ready .vin-pay-lock{display:block;width:22px;height:22px;flex:none}
+  .vin-flow #vin-pay.is-pay-ready .vin-pay-secure{display:inline}
+  .vin-flow #vin-free{order:2}
+}
 .vin-outage .vin-kicker{margin:0 0 8px}
 .ppsr-powered{display:grid;justify-items:center;gap:12px;margin:28px 0 4px;padding:20px 12px 8px;text-align:center}
 .ppsr-powered-mark{display:block;line-height:0;padding:20px;box-sizing:content-box}
