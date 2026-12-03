@@ -994,16 +994,66 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 /* feed */
 .feed{max-width:440px;margin:0 auto;padding:14px 12px;display:grid;gap:14px}
 .home-fresh-feed{padding:0;margin-top:var(--s-4)}
+/* Fresh in the feed: swipe rail on every width. Dots and arrows share one style. */
+.home-dots{display:flex;justify-content:center;align-items:center;gap:2px;margin:8px 0 2px;min-height:16px}
+.home-dots button{width:16px;height:16px;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer}
+.home-dots button::before{content:"";display:block;width:6px;height:6px;margin:5px auto;border-radius:50%;background:#3a3a3e}
+.home-dots button[aria-current=true]::before{background:#d9a441}
+.home-fresh-wrap{position:relative;display:flow-root}
+.home-arrow{display:none}
+.home-arrow[hidden]{display:none!important}
+body.is-home #fresh.home-rail{display:flex;max-width:none;width:100%;min-width:0;margin:var(--s-4) 0 0;padding:0 0 2px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;grid-template-columns:none}
+body.is-home #fresh.home-rail::-webkit-scrollbar{display:none}
+body.is-home #fresh.home-rail>.post{flex:0 0 var(--fw);width:var(--fw);min-width:0;scroll-snap-align:start}
+/* Sponsored slot: ad-card sized tiles. With no sponsored ads each empty spot shows a call to action tile. */
+.sponsored-tiles{display:grid;margin-top:var(--s-4);grid-template-columns:minmax(0,1fr);gap:12px}
+.sp-tile{position:relative;container-type:inline-size;aspect-ratio:16/10;display:grid;place-items:center;padding:22px 20px;box-sizing:border-box;overflow:hidden;border:1px solid rgba(217,164,65,.45);border-radius:10px;background:radial-gradient(120% 90% at 80% 10%,rgba(217,164,65,.28) 0,rgba(217,164,65,0) 55%),linear-gradient(135deg,#0b0b0c 0,#17140c 60%,#000 100%);text-align:center}
+.sp-tag{position:absolute;top:10px;left:10px;z-index:1;padding:3px 8px;border:1px solid #d9a441;border-radius:3px;background:rgba(0,0,0,.78);color:#d9a441;font-size:.6rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.sp-tile p{position:relative;margin:0;max-width:22ch;color:#e4e4e8;font-size:clamp(.95rem,6.2cqw,1.2rem);line-height:1.4}
+.sp-tile{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sp-tile .sp-link{color:#d9a441;font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.sp-tile:focus-visible{outline:2px solid #d9a441;outline-offset:3px}
+@media (hover:hover) and (pointer:fine){.sp-tile:hover{border-color:rgba(217,164,65,.8)}}
+/* mobile: one card at a time with a 40px peek of the next */
 @media(max-width:768px){
- body.is-home .home-fresh{overflow:hidden;max-width:100%;min-width:0}
- body.is-home #fresh.home-rail{display:flex;max-width:100%;width:100%;min-width:0;margin-top:var(--s-4);padding:0 0 2px;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ body.is-home .home-fresh{overflow:hidden;max-width:100%;min-width:0;padding-top:24px}
+ body.is-home .home-sponsored{padding-bottom:0}
+ /* sponsored tiles: swipe row, one tile at a time with a 40px peek of the next (same as Fresh) */
+ .sponsored-tiles{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 0 2px}
+ .sponsored-tiles::-webkit-scrollbar{display:none}
+ .sponsored-tiles::after{content:"";flex:0 0 40px}
+ .sponsored-tiles>.sp-tile{flex:0 0 calc(100% - 40px);width:calc(100% - 40px);min-width:0;scroll-snap-align:start}
+ .home-sponsored .home-dots{margin-bottom:0}
+ :root{--fw:calc(100vw - 32px - 40px)}
+ body.is-home #fresh.home-rail{gap:10px}
  body.is-home #fresh.home-rail::after{content:"";flex:0 0 40px}
- body.is-home #fresh.home-rail::-webkit-scrollbar{display:none}
- body.is-home #fresh.home-rail>.post{flex:0 0 calc(100% - 40px);width:calc(100% - 40px);min-width:0;scroll-snap-align:start}
- .home-dots{display:flex;justify-content:center;align-items:center;gap:2px;margin:8px 0 2px;min-height:16px}
- .home-dots button{width:16px;height:16px;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer}
- .home-dots button::before{content:"";display:block;width:6px;height:6px;margin:5px auto;border-radius:50%;background:#3a3a3e}
- .home-dots button[aria-current=true]::before{background:#d9a441}
+ /* a lone post (or the empty message) fills the width, no peek spacer */
+ body.is-home #fresh.home-rail-one{display:block}
+ body.is-home #fresh.home-rail-one::after{content:none}
+ body.is-home #fresh.home-rail-one>.post{width:100%}
+}
+/* tablet: three small cards */
+@media(min-width:769px) and (max-width:1023px){
+ .sponsored-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .sp-tile:nth-child(n+3){display:none}
+ :root{--fw:calc((100vw - 32px - 24px) / 3)}
+ body.is-home #fresh.home-rail{gap:12px}
+ body.is-home #fresh .post .ttl{font-size:.88rem;line-height:1.25}
+ body.is-home #fresh .post .price{font-size:.92rem}
+ .home-arrow{position:absolute;top:calc(var(--s-4) + var(--fw) * .235 - 20px);z-index:5;display:grid;width:40px;height:40px;place-items:center;border:1px solid #d9a441;border-radius:50%;background:rgba(0,0,0,.82);color:#d9a441;cursor:pointer;padding:0}
+ .home-arrow.l{left:6px}.home-arrow.r{right:6px}
+ .home-arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+}
+/* desktop: four small cards, edge to edge of the page container */
+@media(min-width:1024px){
+ .sponsored-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+ :root{--fw:calc((min(100vw - 32px,var(--maxw) - 32px) - 54px) / 4)}
+ body.is-home #fresh.home-rail{gap:18px}
+ body.is-home #fresh .post .ttl{font-size:.92rem;line-height:1.25}
+ body.is-home #fresh .post .price{font-size:.95rem}
+ .home-arrow{position:absolute;top:calc(var(--s-4) + var(--fw) * .235 - 20px);z-index:5;display:grid;width:40px;height:40px;place-items:center;border:1px solid #d9a441;border-radius:50%;background:rgba(0,0,0,.82);color:#d9a441;cursor:pointer;padding:0}
+ .home-arrow.l{left:6px}.home-arrow.r{right:6px}
+ .home-arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
 }
 @media(min-width:900px){.feed{max-width:900px;grid-template-columns:1fr 1fr;gap:18px;padding:22px}}
 .feed-title{font-size:1rem;text-align:center;margin-top:16px;color:var(--acc)}.filt{max-width:440px;margin:12px auto 0;padding:0 12px;font-size:.8rem;color:var(--c-muted)}.filt button{background:none;border:0;color:var(--acc);cursor:pointer;text-decoration:underline}
@@ -3426,4 +3476,11 @@ body.has-terms-consent{overflow:hidden}
   .detail>div:first-child>.seller-line .handle{font-size:1.375rem;gap:5px}
   .detail>div:first-child>.seller-line .handle .i,.detail>div:first-child>.seller-line .handle .ck{width:1.1em;height:1.1em}
   .detail>div:first-child>.seller-line .handle .online{width:10px;height:10px}
+}
+/* hero-fullwidth: the hidden OG phone mark is reused on the desktop badge and its wide box overflows the page to the right. Clip it at the landing edge (home page only). */
+@media(min-width:769px) and (max-width:1023px){
+  body.is-home .landing{overflow-x:clip}
+}
+@media(min-width:1024px){
+  body.is-home .landing{overflow-x:clip}
 }
