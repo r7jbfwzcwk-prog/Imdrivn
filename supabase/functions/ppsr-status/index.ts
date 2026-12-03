@@ -34,6 +34,7 @@ async function retryOutageOrders(url: string, service: string, admin: any) {
   const rows = await admin.from("vin_check_orders")
     .select("id,outage_retries")
     .eq("status", "outage")
+    .or("ppsr_fee_status.is.null,ppsr_fee_status.eq.not_charged")
     .lt("outage_retries", MAX_OUTAGE_RETRIES)
     .order("updated_at", { ascending: true })
     .limit(5);

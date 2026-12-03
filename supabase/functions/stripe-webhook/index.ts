@@ -16,6 +16,7 @@ Deno.serve(async (req) => {
   const type = event.type as string;
   const obj = event.data?.object || {};
   try {
+    await recordStripeEvent(admin, event);
     if (type === "checkout.session.completed") {
       if (obj.mode === "payment" && obj.metadata?.kind === "boost" && obj.payment_status === "paid") {
         await admin.rpc("apply_paid_boost", {
@@ -41,16 +42,7 @@ Deno.serve(async (req) => {
         if (applied.error) throw new Error(applied.error.message || "Could not pin that ad.");
       }
       if (obj.mode === "payment" && obj.metadata?.kind === "vin" && obj.payment_status === "paid" && obj.metadata.order_id) {
-        await admin.from("vin_check_orders").update({ status: "paid", updated_at: new Date().toISOString() }).eq("id", obj.metadata.order_id).eq("status", "pending_payment");
-        const fn = (Deno.env.get("SUPABASE_URL") || "") + "/functions/v1/ppsr-vin-search";
-        await fetch(fn, {
-          method: "POST",
-          headers: {
-            Authorization: "Bearer " + (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""),
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ orderId: obj.metadata.order_id })
-        });
+        await recordVinPayment(admin, obj);
       }
       if (obj.mode === "subscription") {
         await saveMembership(admin, obj.metadata?.user_id || obj.client_reference_id, {
@@ -93,6 +85,59 @@ Deno.serve(async (req) => {
   }
   return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
 });
+
+
+async function recordStripeEvent(admin: ReturnType<typeof createClient>, event: { id?: string; type?: string }) {
+  const id = String(event.id || "");
+  if (!id) return;
+  try {
+    await admin.from("stripe_events").upsert(
+      { id, type: event.type || null, received_at: new Date().toISOString() },
+      { onConflict: "id", ignoreDuplicates: true }
+    );
+  } catch (_e) {
+    /* Fulfilment is still idempotent via order status. */
+  }
+}
+
+function paymentIntentId(obj: { payment_intent?: unknown }) {
+  const value = obj.payment_intent;
+  if (typeof value === "string") return value;
+  if (value && typeof value === "object" && "id" in value && typeof (value as { id: unknown }).id === "string") {
+    return (value as { id: string }).id;
+  }
+  return null;
+}
+
+async function recordVinPayment(admin: ReturnType<typeof createClient>, obj: Record<string, unknown> & { metadata?: Record<string, string>; created?: number; amount_total?: number; currency?: string; id?: string; payment_intent?: unknown }) {
+  const orderId = String(obj.metadata?.order_id || "");
+  if (!orderId) return;
+  const paidAt = obj.created ? new Date(Number(obj.created) * 1000).toISOString() : new Date().toISOString();
+  const amount = Number(obj.amount_total);
+  const paymentPatch: Record<string, string | number | null> = {
+    stripe_checkout_session_id: String(obj.id || "") || null,
+    stripe_payment_intent_id: paymentIntentId(obj),
+    amount_cents: Number.isFinite(amount) && amount > 0 ? amount : 1000,
+    currency: String(obj.currency || "aud").toLowerCase() || "aud",
+    paid_at: paidAt,
+    updated_at: new Date().toISOString()
+  };
+  await admin.from("vin_check_orders").update(paymentPatch).eq("id", orderId);
+  await admin.from("vin_check_orders").update({ status: "paid", updated_at: new Date().toISOString() }).eq("id", orderId).eq("status", "pending_payment");
+  const current = await admin.from("vin_check_orders").select("status").eq("id", orderId).maybeSingle();
+  const status = current.data?.status;
+  // Duplicate checkout.session.completed must not start a second search.
+  if (status !== "paid") return;
+  const fn = (Deno.env.get("SUPABASE_URL") || "") + "/functions/v1/ppsr-vin-search";
+  await fetch(fn, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""),
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ orderId })
+  });
+}
 
 async function saveMembership(admin: ReturnType<typeof createClient>, userId: string, patch: Record<string, string | null>) {
   if (!userId) return;

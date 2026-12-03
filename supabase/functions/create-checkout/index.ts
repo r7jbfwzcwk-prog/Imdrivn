@@ -127,6 +127,20 @@ Deno.serve(async (req) => {
         "metadata[kind]": "vin",
         "metadata[order_id]": orderId
       }));
+      const paymentIntent = typeof session.payment_intent === "string"
+        ? session.payment_intent
+        : (session.payment_intent && session.payment_intent.id) || null;
+      try {
+        await admin.from("vin_check_orders").update({
+          stripe_checkout_session_id: session.id || null,
+          stripe_payment_intent_id: paymentIntent,
+          amount_cents: 1000,
+          currency: "aud",
+          updated_at: new Date().toISOString()
+        }).eq("id", orderId);
+      } catch (_e) {
+        /* Webhook will persist payment fields if this write fails. */
+      }
       return json({ url: session.url, orderId });
     }
 
