@@ -3,6 +3,7 @@
 // Top Ad is a one-off pin: 3 days $3, 5 days $5, 7 days $6 AUD.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { readPpsrStatus, refreshPpsrStatus } from "../_shared/ppsr-status.ts";
+import { VIN_TERMS_VERSION, recordVinTermsAcceptance, vinTermsCheck } from "../_shared/vin-terms.ts";
 
 const PROMO_END = Date.parse("2026-12-31T23:59:59+10:00");
 const TRIAL_END = Math.floor(Date.parse("2027-01-01T00:00:00+10:00") / 1000);
@@ -13,7 +14,7 @@ function form(body: Record<string, string>) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type" } });
+    return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" } });
   }
   try {
     const url = Deno.env.get("SUPABASE_URL") || "";
@@ -88,6 +89,9 @@ Deno.serve(async (req) => {
       if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return json({ error: "VIN must be 17 characters and cannot include I, O, or Q." }, 400);
       const email = String(user.email || "").trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Your account needs an email so we can send the official PPSR certificate." }, 400);
+      // The member must have ticked the VIN check terms on the confirm screen (recorded below).
+      const termsCheck = vinTermsCheck(body);
+      if (!termsCheck.ok) return json({ error: termsCheck.error, termsRequired: true }, termsCheck.status);
       const states = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"];
       const plate = String(body.state || "").trim().toUpperCase();
       const rego = String(body.rego || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
@@ -99,10 +103,17 @@ Deno.serve(async (req) => {
         listing_id: listingId,
         rego: rego || null,
         plate_state: states.includes(plate) ? plate : null,
-        status: "pending_payment"
+        status: "pending_payment",
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: VIN_TERMS_VERSION
       }).select("id").single();
       if (created.error || !created.data) return json({ error: created.error?.message || "Could not start that order." }, 500);
       const orderId = created.data.id as string;
+      const accepted = await recordVinTermsAcceptance(admin, req, { orderId, userId: user.id, email, vin, listingId, source: "checkout" });
+      if (!accepted.ok) {
+        await admin.from("vin_check_orders").delete().eq("id", orderId);
+        return json({ error: "Could not record your agreement to the VIN check terms. Try again." }, 500);
+      }
       const session = await stripe(stripeKey, form({
         mode: "payment",
         "line_items[0][quantity]": "1",

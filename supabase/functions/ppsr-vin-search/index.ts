@@ -11,6 +11,7 @@
 // Paid orders that fail mid-search because of an outage are marked status=outage for retry or refund, with no partial report.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { MAX_OUTAGE_RETRIES, OUTAGE_MESSAGE, isOutageError, readPpsrStatus } from "../_shared/ppsr-status.ts";
+import { VIN_TERMS_VERSION, recordVinTermsAcceptance, vinTermsCheck } from "../_shared/vin-terms.ts";
 
 const SEARCH_SUFFIX = "/2022/11/CollateralRegistrationSearch.svc/soap11";
 const SOAP_ACTION = "http://schemas.ppsr.gov.au/2022/11/services/CollateralRegistrationSearchService2022/SearchBySerialNumber";
@@ -38,6 +39,9 @@ Deno.serve(async (req) => {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Your account needs an email so we can send the official PPSR certificate." }, 400);
       const pre = await readPpsrStatus(admin);
       if (pre.down) return json({ error: pre.message || "PPSR is down for weekly maintenance", down: true, reason: pre.reason }, 503);
+      // Admin free test searches also need the VIN check terms ticked, and the acceptance is recorded.
+      const termsCheck = vinTermsCheck(body);
+      if (!termsCheck.ok) return json({ error: termsCheck.error, termsRequired: true }, termsCheck.status);
       const created = await admin.from("vin_check_orders").insert({
         vin,
         email,
@@ -45,10 +49,17 @@ Deno.serve(async (req) => {
         listing_id: uuidOrNull(body.listingId),
         rego: cleanRego(body.rego),
         plate_state: cleanState(body.state),
-        status: "paid"
+        status: "paid",
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: VIN_TERMS_VERSION
       }).select("id").single();
       if (created.error || !created.data) return json({ error: created.error?.message || "Could not start that search." }, 500);
       orderId = created.data.id;
+      const accepted = await recordVinTermsAcceptance(admin, req, { orderId, userId: userData.user.id, email, vin, listingId: uuidOrNull(body.listingId), source: "admin_free" });
+      if (!accepted.ok) {
+        await admin.from("vin_check_orders").delete().eq("id", orderId);
+        return json({ error: "Could not record your agreement to the VIN check terms. Try again." }, 500);
+      }
     }
     if (!orderId) return json({ error: "Missing order." }, 400);
     const order = await admin.from("vin_check_orders").select("id,vin,status,result,search_number,report_sent_at,outage_retries").eq("id", orderId).maybeSingle();
