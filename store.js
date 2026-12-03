@@ -19,6 +19,79 @@ function oauthFailText(description, provider) {
   const head = name ? name + " sign-in didn't work" : "Sign-in didn't work";
   return (desc ? head + ': ' + desc : head) + '. Try again.';
 }
+
+function parseIsoStamp(value) {
+  const s = String(value || '').trim();
+  if (!s) return '';
+  const t = Date.parse(s);
+  if (Number.isNaN(t)) return '';
+  return new Date(t).toISOString();
+}
+function authProviderList(user) {
+  const out = [];
+  const add = p => {
+    const s = String(p || '').toLowerCase();
+    if (s && !out.includes(s)) out.push(s);
+  };
+  if (!user) return out;
+  const meta = user.app_metadata;
+  if (meta) {
+    add(meta.provider);
+    (Array.isArray(meta.providers) ? meta.providers : []).forEach(add);
+  }
+  (user.identities || []).forEach(row => add(row && row.provider));
+  return out;
+}
+function primaryAuthProvider(user) {
+  const primary = String((user && user.app_metadata && user.app_metadata.provider) || '').toLowerCase();
+  if (primary) return primary;
+  const first = user && user.identities && user.identities[0];
+  return String((first && first.provider) || '').toLowerCase();
+}
+function isOAuthAuthProvider(user) {
+  const p = primaryAuthProvider(user);
+  return p === 'google' || p === 'apple';
+}
+function signupTermsFromMeta(user) {
+  const meta = user && user.user_metadata;
+  if (!meta || typeof meta !== 'object') return null;
+  const at = parseIsoStamp(meta.terms_accepted_at);
+  if (!at) return null;
+  const version = meta.terms_version != null && String(meta.terms_version).trim() ? String(meta.terms_version).trim() : '';
+  return { at, version };
+}
+function needsTermsConsent(user, profile) {
+  if (!user || !profile || !Object.prototype.hasOwnProperty.call(profile, 'terms_accepted_at')) return false;
+  if (profile.terms_accepted_at) return false;
+  return isOAuthAuthProvider(user);
+}
+function rememberPendingOauthTerms(accepted, version) {
+  try {
+    if (accepted) sessionStorage.setItem('imdrivn_oauth_terms', JSON.stringify({ at: new Date().toISOString(), version: version || '' }));
+    else sessionStorage.removeItem('imdrivn_oauth_terms');
+  } catch (e) {}
+}
+function peekPendingOauthTerms() {
+  try {
+    const raw = sessionStorage.getItem('imdrivn_oauth_terms');
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    const at = parseIsoStamp(data && data.at);
+    if (!at) return null;
+    const version = data && data.version != null && String(data.version).trim() ? String(data.version).trim() : '';
+    return { at, version };
+  } catch (e) {
+    return null;
+  }
+}
+function consumePendingOauthTerms() {
+  const pending = peekPendingOauthTerms();
+  clearPendingOauthTerms();
+  return pending;
+}
+function clearPendingOauthTerms() {
+  try { sessionStorage.removeItem('imdrivn_oauth_terms'); } catch (e) {}
+}
 function consumeOAuthError(search, hash) {
   const query = new URLSearchParams(search);
   const hashRaw = hash.startsWith('#') ? hash.slice(1) : hash;
@@ -29,6 +102,7 @@ function consumeOAuthError(search, hash) {
   if (!error && !description) return '';
   let provider = '';
   try { provider = sessionStorage.getItem('imdrivn_oauth') || ''; sessionStorage.removeItem('imdrivn_oauth'); } catch (e) {}
+  clearPendingOauthTerms();
   query.delete('error'); query.delete('error_description'); query.delete('error_code');
   const appHash = !hashIsError && hash.startsWith('#/') ? hash : '#/join';
   const nextSearch = query.toString();
@@ -496,19 +570,17 @@ const Auth = {
   },
   termsVersion: '2026-11-27',
   needsTerms() {
-    const profile = this.profile;
-    if (!this.user || !profile || !Object.prototype.hasOwnProperty.call(profile, 'terms_accepted_at')) return false;
-    return !profile.terms_accepted_at;
+    return needsTermsConsent(this.user, this.profile);
   },
-  async acceptTerms() {
+  async acceptTerms(at, version) {
     if (!this.user) return false;
     if (this.profile && Object.prototype.hasOwnProperty.call(this.profile, 'terms_accepted_at') && this.profile.terms_accepted_at) return true;
     if (!sb) return false;
     await detectOwnExtras();
     if (!ownExtraCols.includes('terms_accepted_at')) return false;
-    const stamp = new Date().toISOString();
+    const stamp = parseIsoStamp(at) || new Date().toISOString();
     const patch = { terms_accepted_at: stamp };
-    if (ownExtraCols.includes('terms_version')) patch.terms_version = this.termsVersion;
+    if (ownExtraCols.includes('terms_version')) patch.terms_version = (version && String(version).trim()) || this.termsVersion;
     const res = await sb.from('profiles').update(patch).eq('id', this.user.id).is('terms_accepted_at', null).select(ownProfileCols()).maybeSingle();
     if (res.error) return false;
     if (res.data) this.profile = res.data;
@@ -530,6 +602,7 @@ const Auth = {
     this.saves = new Set(saves.error ? [] : (saves.data || []).map(r => r.listing_id));
     try { await this.pullLocation(); } catch (e) {}
     try { await this.keepAppleName(); } catch (e) {}
+    try { await this.applySignupTerms(); } catch (e) {}
   },
   async pullLocation() {
     if (!sb || !this.user) { this.location = null; return; }
@@ -596,6 +669,23 @@ const Auth = {
     const res = await sb.from('profiles').update({ display_name: next }).eq('id', user.id).select(ownProfileCols()).maybeSingle();
     if (!res.error && res.data) this.profile = res.data;
   },
+  async applySignupTerms() {
+    if (!this.user || !this.profile) return false;
+    if (Object.prototype.hasOwnProperty.call(this.profile, 'terms_accepted_at') && this.profile.terms_accepted_at) {
+      clearPendingOauthTerms();
+      return true;
+    }
+    if (isOAuthAuthProvider(this.user)) {
+      const pendingOauth = peekPendingOauthTerms();
+      if (!pendingOauth) return false;
+      const ok = await this.acceptTerms(pendingOauth.at, pendingOauth.version);
+      if (ok) clearPendingOauthTerms();
+      return ok;
+    }
+    const recorded = signupTermsFromMeta(this.user);
+    if (!recorded) return false;
+    return this.acceptTerms(recorded.at, recorded.version);
+  },
   async pullProfileFast() {
     if (!sb || !this.user) { this.profile = null; return; }
     let res = await sb.from('profiles').select(FAST_PROFILE_COLS).eq('id', this.user.id).maybeSingle();
@@ -639,14 +729,15 @@ const Auth = {
   async signUp(email, password, place) {
     const pending = memberPlace(place);
     if (pending) rememberPendingPlace(pending);
-    const options = { emailRedirectTo: location.origin + location.pathname };
-    if (pending) options.data = { pending_location: { suburb: pending.suburb, state: pending.state, postcode: pending.postcode, lat: pending.lat, lng: pending.lng } };
+    const stamp = new Date().toISOString();
+    const options = { emailRedirectTo: location.origin + location.pathname, data: { terms_accepted_at: stamp, terms_version: this.termsVersion } };
+    if (pending) options.data.pending_location = { suburb: pending.suburb, state: pending.state, postcode: pending.postcode, lat: pending.lat, lng: pending.lng };
     const { data, error } = await sb.auth.signUp({ email, password, options });
     if (error) throw new Error(authMessage(error));
     if (data.session) {
       await this.refreshUser();
       if (pending) { try { await AccountSettings.setLocation(pending); } catch (e) {} }
-      try { await this.acceptTerms(); } catch (e) {}
+      try { await this.acceptTerms(stamp, this.termsVersion); } catch (e) {}
       return { confirmed: true };
     }
     return { confirmed: false };
@@ -655,19 +746,25 @@ const Auth = {
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
     if (error) throw new Error(authMessage(error));
   },
-  async oauth(provider) {
+  async oauth(provider, extra) {
     if (document.documentElement.classList.contains('is-auth-return') && !(document.getElementById('auth-return') && document.getElementById('auth-return').classList.contains('is-error'))) return;
     const options = { redirectTo: location.origin + location.pathname, skipBrowserRedirect: true };
     if (provider === 'apple') options.scopes = 'name email';
     const { data, error } = await sb.auth.signInWithOAuth({ provider, options });
     if (error) throw new Error(authMessage(error, provider));
     try { sessionStorage.setItem('imdrivn_oauth', provider); } catch (e) {}
-    if (!data || !data.url) throw new Error('Could not start that sign-in.');
+    rememberPendingOauthTerms(extra && extra.termsAccepted, this.termsVersion);
+    if (!data || !data.url) {
+      try { sessionStorage.removeItem('imdrivn_oauth'); } catch (e) {}
+      clearPendingOauthTerms();
+      throw new Error('Could not start that sign-in.');
+    }
     // Probe first so a disabled provider shows a message instead of leaving the page.
     let res;
     try { res = await fetch(data.url, { headers: { apikey: SB_KEY }, redirect: 'manual' }); }
     catch (e) {
       try { sessionStorage.removeItem('imdrivn_oauth'); } catch (err) {}
+      clearPendingOauthTerms();
       throw new Error('Could not reach the sign-in service. Try again.');
     }
     if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) { location.assign(data.url); return; }
@@ -675,6 +772,7 @@ const Auth = {
     try { body = await res.json(); } catch (e) {}
     if (!res.ok) {
       try { sessionStorage.removeItem('imdrivn_oauth'); } catch (e) {}
+      clearPendingOauthTerms();
       throw new Error(authMessage({ message: body.msg || body.message || body.error_description || '' }, provider));
     }
     location.assign(data.url);
