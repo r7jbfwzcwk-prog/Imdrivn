@@ -2872,7 +2872,6 @@ input:autofill,input:autofill:hover,input:autofill:focus,input:autofill:active,t
 .forum-hybrid .fstat-l{color:#111;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;opacity:.8}
 .forum-hybrid .fstat-boards{background:#d9a441;transform:rotate(-2deg);box-shadow:2px 2px 0 #111,0 0 14px rgba(217,164,65,.45)}
 .forum-hybrid .fstat-threads{background:#b44aff;transform:rotate(1.5deg);box-shadow:2px 2px 0 #111,0 0 14px rgba(180,74,255,.5)}
-.forum-hybrid .fstat-onnow{background:#22e0ff;transform:rotate(-1deg);box-shadow:2px 2px 0 #111,0 0 16px rgba(34,224,255,.55)}
 .forum-hybrid>.flive{--f-accent:#22e0ff;margin-top:var(--s-4);position:relative;display:flex;align-items:flex-start;gap:14px;padding:16px 18px;border:2px solid transparent;background:transparent;overflow:visible;isolation:isolate}
 .forum-hybrid>.flive::before{content:"";position:absolute;inset:-3px;border-radius:16px;background:conic-gradient(from var(--f-angle,0deg),#22e0ff,#d9a441,#ff2ea6,#b44aff,#22e0ff);z-index:0}
 .forum-hybrid>.flive::after{content:"";position:absolute;inset:2px;border-radius:13px;background:radial-gradient(140px 90px at 8% 0%,rgba(34,224,255,.22),transparent 70%),radial-gradient(120px 80px at 100% 100%,rgba(255,46,166,.12),transparent 70%),#101014;z-index:0}

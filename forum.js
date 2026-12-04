@@ -206,16 +206,13 @@ function fIndexStats(cats) {
   const row = fEl('div', { class: 'fstats' });
   const boards = cats.length;
   const threads = cats.reduce((n, cat) => n + fCount(cat.forum_threads), 0);
-  const item = (value, label, klass, id) => {
+  const item = (value, label, klass) => {
     const el = fEl('div', { class: 'fstat ' + klass });
-    const num = fEl('span', { class: 'fstat-n' }, String(value));
-    if (id) num.id = id;
-    el.append(num, fEl('span', { class: 'fstat-l' }, label));
+    el.append(fEl('span', { class: 'fstat-n' }, String(value)), fEl('span', { class: 'fstat-l' }, label));
     return el;
   };
   row.append(item(boards, boards === 1 ? 'board' : 'boards', 'fstat-boards'));
   row.append(item(threads, threads === 1 ? 'thread' : 'threads', 'fstat-threads'));
-  row.append(item('0', 'online now', 'fstat-onnow', 'fstat-live'));
   return row;
 }
 function fMotionOk() {
@@ -751,9 +748,6 @@ function watchLiveCount(token) {
     const n = Object.keys(channel.presenceState() || {}).length;
     const count = document.getElementById('flive-count');
     if (count) count.textContent = n === 1 ? '1 online' : n + ' online';
-    const stat = document.getElementById('fstat-live');
-    if (stat) stat.textContent = String(n);
-    if (!count && !stat) return;
   };
   channel.on('presence', { event: 'sync' }, paint);
   channel.on('presence', { event: 'join' }, paint);
