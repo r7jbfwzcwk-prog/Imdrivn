@@ -1018,6 +1018,9 @@ body.is-home #fresh.home-rail>.post{flex:0 0 var(--fw);width:var(--fw);min-width
 @media(max-width:768px){
  body.is-home .home-fresh{overflow:hidden;max-width:100%;min-width:0;padding-top:24px}
  body.is-home .home-sponsored{padding-bottom:0}
+ /* keep the page from zooming or panning sideways on iPhone: clip the hero badge's overhang at the hero itself, and stop pinch or double-tap zoom starting on a swipe row (a scroll container does not inherit html touch-action) */
+ body.is-home .landing{overflow-x:clip}
+ body.is-home .sponsored-tiles,body.is-home #fresh.home-rail{touch-action:pan-x pan-y}
  /* sponsored tiles: swipe row, one tile at a time with a 40px peek of the next (same as Fresh) */
  .sponsored-tiles{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 0 2px}
  .sponsored-tiles::-webkit-scrollbar{display:none}
