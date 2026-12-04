@@ -509,8 +509,9 @@ const ValueFlow = (() => {
       let changed = false;
       if (!draft.email && Auth.user.email) { draft.email = Auth.user.email; changed = true; }
       try {
-        const { data } = await sb.from('profiles').select('display_name').eq('id', Auth.user.id).maybeSingle();
-        if (data && !draft.name && data.display_name) { draft.name = data.display_name; changed = true; }
+        const mine = await PrivateDetails.prefill();
+        if (mine.name && !draft.name) { draft.name = mine.name; changed = true; }
+        if (mine.state && !draft.regoState && STATES.includes(mine.state)) { draft.regoState = mine.state; changed = true; }
       } catch (e) {}
       try {
         const settings = await AccountSettings.get();
@@ -518,6 +519,8 @@ const ValueFlow = (() => {
         if (settings && !draft.email && settings.email) { draft.email = settings.email; changed = true; }
       } catch (e) {}
       if (changed && steps[i] && steps[i].id === 'contact' && document.querySelector('.vask')) render(0);
+      const regoPick = steps[i] && steps[i].id === 'rego' ? document.getElementById('v-rego-state') : null;
+      if (regoPick && !regoPick.value && draft.regoState) regoPick.value = draft.regoState;
     }
   }
 

@@ -181,7 +181,9 @@ const ListFlow = (() => {
       try { await Auth.ready; } catch (e) { return; }
       if (typeof Auth === 'undefined' || !Auth.user) return;
       if (!draft.email && Auth.user.email) draft.email = Auth.user.email;
-      if (!draft.name && Auth.profile && Auth.profile.display_name) draft.name = String(Auth.profile.display_name);
+      if (!draft.name) {
+        try { const mine = await PrivateDetails.prefill(); if (mine.name && !draft.name) draft.name = mine.name; } catch (e) {}
+      }
       if (!draft.suburb && Auth.location && Auth.location.suburb) {
         draft.suburb = Auth.location.suburb;
         draft.state = Auth.location.state || '';

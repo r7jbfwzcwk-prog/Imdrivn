@@ -392,7 +392,7 @@ function detectOwnExtras() {
   if (!ownExtraTask) {
     ownExtraTask = (async () => {
       if (!sb) return '';
-      const cols = ['full_name', 'state', 'marketing_opt_in', 'marketing_opt_out_at', 'welcomed_at', 'terms_accepted_at', 'terms_version'];
+      const cols = ['marketing_opt_in', 'marketing_opt_out_at', 'welcomed_at', 'terms_accepted_at', 'terms_version'];
       const results = await Promise.all(cols.map(col => sb.from('profiles').select(col).limit(1).then(res => res.error ? '' : col).catch(() => '')));
       const found = results.filter(Boolean);
       ownExtraCols = found.length ? ',' + found.join(',') : '';
@@ -601,6 +601,7 @@ const Auth = {
     this.likes = new Set(likes.error ? [] : (likes.data || []).map(r => r.listing_id));
     this.saves = new Set(saves.error ? [] : (saves.data || []).map(r => r.listing_id));
     try { await this.pullLocation(); } catch (e) {}
+    PrivateDetails.get().catch(() => {});
     try { await this.keepAppleName(); } catch (e) {}
     try { await this.applySignupTerms(); } catch (e) {}
   },
@@ -705,7 +706,7 @@ const Auth = {
     sb.auth.onAuthStateChange((event, session) => {
       this.user = session?.user || null;
       if (event === 'PASSWORD_RECOVERY') this.recovery = true;
-      if (event === 'SIGNED_OUT') { this.profile = null; this.location = null; this.likes = new Set(); this.saves = new Set(); this.recovery = false; }
+      if (event === 'SIGNED_OUT') { this.profile = null; this.location = null; this.likes = new Set(); this.saves = new Set(); this.recovery = false; PrivateDetails.clear(); }
       if (event === 'INITIAL_SESSION') return;
       this.sync().then(() => {
         if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && this.user) {
@@ -847,6 +848,75 @@ function accountSettingsObject(data) {
     missing
   };
 }
+// Private member details (real name and state). Stored in public.profile_private,
+// which RLS limits to the member's own row. Never rendered on the garage, public
+// profiles, listings, the forum, or anywhere another member can see. Used only to
+// pre-fill the member's own forms. Only profiles.username is public.
+const PRIVATE_STATES = ['QLD', 'NSW', 'VIC', 'SA', 'WA', 'TAS', 'NT', 'ACT'];
+const PrivateDetails = {
+  uid: null,
+  row: null,
+  task: null,
+  clear() { this.uid = null; this.row = null; this.task = null; },
+  cleanName(value) {
+    const name = String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, 120).trim();
+    return name.length >= 2 ? name : '';
+  },
+  cleanState(value) {
+    const state = String(value == null ? '' : value).trim().toUpperCase();
+    return PRIVATE_STATES.includes(state) ? state : '';
+  },
+  async get() {
+    if (!sb || !Auth.user) return { full_name: '', state: '' };
+    const uid = Auth.user.id;
+    if (this.uid !== uid) { this.uid = uid; this.row = null; this.task = null; }
+    if (this.row) return this.row;
+    if (!this.task) {
+      this.task = (async () => {
+        try {
+          const res = await sb.from('profile_private').select('full_name,state').eq('user_id', uid).maybeSingle();
+          if (res.error) return { full_name: '', state: '' };
+          const row = { full_name: this.cleanName(res.data && res.data.full_name), state: this.cleanState(res.data && res.data.state) };
+          if (this.uid === uid) this.row = row;
+          return row;
+        } catch (e) { return { full_name: '', state: '' }; }
+        finally { if (this.uid === uid) this.task = null; }
+      })();
+    }
+    return this.task;
+  },
+  // Name and state to pre-fill a form for the signed-in member. Falls back to the
+  // member's own display name and private suburb state. Empty when signed out.
+  async prefill() {
+    const out = { name: '', state: '' };
+    try { await Auth.ready; } catch (e) { return out; }
+    if (!Auth.user) return out;
+    const row = await this.get();
+    out.name = row.full_name || this.cleanName(Auth.profile && Auth.profile.display_name);
+    out.state = row.state || this.cleanState(Auth.location && Auth.location.state);
+    return out;
+  },
+  // Save after a form has already succeeded. Never throws, never blocks the form.
+  // overwrite: false fills only empty fields; true replaces with what the member typed.
+  async save(input, opts) {
+    try {
+      if (!sb || !Auth.user) return;
+      const overwrite = !!(opts && opts.overwrite);
+      const uid = Auth.user.id;
+      const current = await this.get();
+      const name = this.cleanName(input && input.fullName);
+      const state = this.cleanState(input && input.state);
+      const patch = {};
+      if (name && name !== current.full_name && (overwrite || !current.full_name)) patch.full_name = name;
+      if (state && state !== current.state && (overwrite || !current.state)) patch.state = state;
+      if (!Object.keys(patch).length) return;
+      const row = Object.assign({ user_id: uid, full_name: current.full_name || null, state: current.state || null }, patch);
+      const res = await sb.from('profile_private').upsert(row, { onConflict: 'user_id' }).select('full_name,state').maybeSingle();
+      if (res.error || this.uid !== uid) return;
+      this.row = { full_name: this.cleanName(res.data ? res.data.full_name : row.full_name), state: this.cleanState(res.data ? res.data.state : row.state) };
+    } catch (e) {}
+  }
+};
 const AccountSettings = {
   async get() {
     if (!sb || !Auth.user) throw new Error('Sign in to change your details.');
@@ -1003,6 +1073,7 @@ const FinanceEnquiry = {
     });
     if (error) throw financeRpcError(error);
     if (!data || !data.id) throw new Error('Could not save that application.');
+    await PrivateDetails.save({ fullName: input.fullName, state: input.state }, { overwrite: true });
     return data;
   }
 };
@@ -1056,6 +1127,7 @@ const ContactMessage = {
     });
     if (error) throw new Error(error.message || 'Could not send that message.');
     if (!data || !data.saved) throw new Error('Could not send that message.');
+    await PrivateDetails.save({ fullName: name });
     return data;
   },
   async mine() {
@@ -1145,7 +1217,7 @@ function listingCondition(listing) {
   return LISTING_CONDITIONS.includes(value) ? value : '';
 }
 function listingSelect() {
-  const who = 'username,display_name,member_verified,og_number' + (Presence.column ? ',last_seen_at' : '');
+  const who = 'username,member_verified,og_number' + (Presence.column ? ',last_seen_at' : '');
   return 'id,user_id,mode,make,model,year,kms,price,suburb,state,postcode,lat,lng,heading,description,engine,cylinders,turbo,supercharged,induction,transmission,condition,rego,vin,photos,status,created_at,bumped_at,sort_at,top_until,top_at,profiles!listings_user_id_fkey(' + who + '),likes(count),saves(count)';
 }
 
@@ -1715,10 +1787,7 @@ const ListingStore = {
       if (paths.length) await sb.storage.from('listing-photos').remove(paths);
       throw new Error('Could not save your contact details, so the ad was not posted. ' + dbMessage(contact.error));
     }
-    if (listing.name && Auth.profile && !String(Auth.profile.display_name || '').trim()) {
-      const named = await sb.from('profiles').update({ display_name: listing.name }).eq('id', uid).select(ownProfileCols()).maybeSingle();
-      if (!named.error && named.data) Auth.profile = named.data;
-    }
+    await PrivateDetails.save({ fullName: listing.name, state: listing.state });
     noteVehicleName(listing.make, listing.model);
     return this.get(inserted.data.id);
   },
@@ -1787,10 +1856,7 @@ const ListingStore = {
     }).filter(Boolean);
     if (drop.length) await sb.storage.from('listing-photos').remove(drop);
     await saveListingContact(id, uid, email, mobile);
-    if (listing.name && Auth.profile && !String(Auth.profile.display_name || '').trim()) {
-      const named = await sb.from('profiles').update({ display_name: listing.name }).eq('id', uid).select(ownProfileCols()).maybeSingle();
-      if (!named.error && named.data) Auth.profile = named.data;
-    }
+    await PrivateDetails.save({ fullName: listing.name, state: listing.state });
     noteVehicleName(listing.make, listing.model);
     this.cache.delete(id);
     return this.get(id);
@@ -1871,6 +1937,7 @@ const ListingStore = {
       if (paths.length) await sb.storage.from('listing-photos').remove(paths);
       throw new Error(error.message || 'Could not send that.');
     }
+    await PrivateDetails.save({ fullName: d.name, state: d.state });
   }
 };
 
