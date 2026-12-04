@@ -966,6 +966,24 @@ const AccountSettings = {
     }
     return res.data;
   },
+  async getMessageEmails() {
+    if (!sb || !Auth.user) return true;
+    const { data, error } = await sb.rpc('message_emails_status');
+    if (error) throw accountRpcError(error);
+    return data !== false;
+  },
+  async setMessageEmails(on) {
+    if (!sb || !Auth.user) throw new Error('Sign in to change your details.');
+    const { data, error } = await sb.rpc('set_message_emails', { p_on: !!on });
+    if (error) throw accountRpcError(error);
+    return data !== false;
+  },
+  async messageEmailsOff(token) {
+    if (!sb) throw new Error('Could not update that.');
+    const { data, error } = await sb.rpc('message_emails_off', { p_token: token });
+    if (error) throw new Error('That link did not work.');
+    return data === true;
+  },
   async resend(kind) {
     if (!sb || !Auth.user || !Auth.user.email) throw new Error('Sign in to change your details.');
     const email = Auth.user.email;
