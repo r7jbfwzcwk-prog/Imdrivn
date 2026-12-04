@@ -378,6 +378,10 @@ body.is-lanes footer{border-top:1px solid #d9a441}
  #about-panel .feats{padding-top:var(--s-4)}
  #about-panel .feat{padding:var(--s-3)}
 }
+/* Extra first-load gap so BOOK A PRE-PURCHASE INSPECTION clears the floating bar. Desktop only. */
+@media(min-width:1024px){
+ #about-panel .feats{padding-bottom:16px}
+}
 /* about */
 .about-switch{display:flex;justify-content:center;padding:18px 16px 2px}
 .about-tabs{display:inline-flex;border:1px solid #d9a441;border-radius:999px;overflow:hidden}
