@@ -184,6 +184,7 @@ function fBoardHead(cat) {
   const copy = fEl('div', { class: 'fboard-copy' });
   copy.append(fEl('h1', { class: 'fboard-title' }, (cat && cat.name) || ''));
   if (cat && cat.description) copy.append(fEl('p', { class: 'muted' }, cat.description));
+  if (cat && cat.slug === 'help') copy.append(fEl('p', { class: 'muted' }, 'Members helping members.'));
   head.append(copy);
   return head;
 }
@@ -397,8 +398,7 @@ async function forumCategory(slug) {
   }
   if (token !== viewToken) return;
   if (!threads.length) {
-    if (form) { list.hidden = true; form.hidden = false; }
-    else list.append(fEl('p', { class: 'fempty' }, 'Quiet in here. Be the one who asks.'));
+    list.append(fEl('p', { class: 'fempty' }, 'Quiet in here! Be the first!'));
   }
   threads.forEach(thread => {
     const card = fEl('article', { class: 'fthread' });
