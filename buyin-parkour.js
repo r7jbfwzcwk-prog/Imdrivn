@@ -534,7 +534,7 @@
     cnv = cnv || document.createElement('canvas');
     var pad = 6, Wc = Math.ceil((x1 - x0 + 2 * pad) * SC), Hc = Math.ceil((y1 - y0 + 2 * pad) * SC);
     cnv.width = Wc; cnv.height = Hc;
-    var ctx = cnv.getContext('2d');
+    var ctx = cnv.getContext('2d', { willReadFrequently: true });
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, Wc, Hc);
     ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.font = font; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#000';
     var m = ctx.measureText('H'), asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
