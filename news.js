@@ -26,16 +26,58 @@ function newsHttp(url) {
   if (!/^https?:\/\//i.test(raw) || /[\s"'<>\\]/.test(raw)) return '';
   return raw;
 }
+/* News photos: WebP copy beside the JPG, same name and pixel size. Known photos are shown
+   from the WebP. The original JPG stays in the repo unused, as a fallback.
+   width/height are the file's own pixels, so space is kept before the photo loads. */
+const NEWS_WEBP = {
+  'img/news/296-gtb/cover-ig-post-rc2.jpg': [1080, 1350],
+  'img/news/296-gtb/gallery-front-dsc-7010-rc2.jpg': [1600, 1069],
+  'img/news/296-gtb/gallery-interior-gts-rc2.jpg': [1600, 1069],
+  'img/news/296-gtb/gallery-rear-1X7A6379-rc2.jpg': [1600, 691],
+  'img/news/jlr-loss/cover-ig-post.jpg': [1080, 1350],
+  'img/news/jlr-loss/gallery-defender-110.jpg': [1600, 1068],
+  'img/news/jlr-loss/gallery-jaguar-type-00.jpg': [1600, 1200],
+  'img/news/jlr-loss/gallery-range-rover-sv.jpg': [1600, 1066],
+  'img/news/jlr-loss/hero-range-rover-front.jpg': [1600, 1028],
+  'img/news/mclaren-abu-dhabi-owner/cover-ig-post.jpg': [1080, 1350],
+  'img/news/mclaren-abu-dhabi-owner/gallery-mclaren-artura.jpg': [1600, 1070],
+  'img/news/mclaren-abu-dhabi-owner/gallery-mclaren-technology-centre.jpg': [1600, 1200],
+  'img/news/mclaren-abu-dhabi-owner/gallery-mclaren-w1.jpg': [1600, 1068],
+  'img/news/mclaren-abu-dhabi-owner/hero-mclaren-750s-spider.jpg': [1600, 900],
+  'img/news/mclaren-w1-coty/cover-ig-post.jpg': [1080, 1350],
+  'img/news/mclaren-w1-coty/gallery-w1-goodwood.jpg': [1600, 796],
+  'img/news/mclaren-w1-coty/gallery-w1-salon-prive.jpg': [1600, 837],
+  'img/news/mclaren-w1-coty/hero-w1-toronto-doors.jpg': [1600, 1068],
+  'img/news/omoda-recall/cover-ig-post.jpg': [1080, 1350],
+  'img/news/omoda-recall/gallery-omoda5-230t-rear.jpg': [1600, 878],
+  'img/news/omoda-recall/gallery-omoda5-interior.jpg': [1600, 960],
+  'img/news/omoda-recall/gallery-omoda5-rear.jpg': [1600, 960],
+  'img/news/omoda-recall/hero-omoda5-front.jpg': [1600, 900]
+};
+function newsWebpKey(src) {
+  const raw = String(src || '').split(/[?#]/)[0];
+  const m = raw.match(/(?:^|\/)(img\/news\/[^/]+\/[^/]+\.jpe?g)$/i);
+  return m && NEWS_WEBP[m[1]] ? m[1] : '';
+}
+function newsWebpSrc(src) {
+  const key = newsWebpKey(src);
+  return key ? String(src).replace(/\.jpe?g(?=$|[?#])/i, '.webp') : src;
+}
+function newsPhoto(src, altHtml, load) {
+  const key = newsWebpKey(src);
+  const dims = key ? ` width="${NEWS_WEBP[key][0]}" height="${NEWS_WEBP[key][1]}"` : '';
+  return `<img src="${esc(newsWebpSrc(src))}" alt="${altHtml}"${dims} decoding="async"${load || ''}>`;
+}
 function newsCover(url, alt, lazy) {
   const src = newsImageUrl(url);
   if (!src) return '<div class="news-ph"><img src="img/logo.svg" alt=""></div>';
-  return `<img src="${esc(src)}" alt="${esc(alt || '')}"${lazy ? ' loading="lazy"' : ''}>`;
+  return newsPhoto(src, esc(alt || ''), lazy ? ' loading="lazy"' : '');
 }
 function newsZoom(href, altEscaped, capEscaped, lazy) {
   const label = altEscaped ? '' : ' aria-label="Enlarge photo"';
   const cap = capEscaped ? ` data-cap="${capEscaped}"` : '';
   const load = lazy === false ? '' : ' loading="lazy"';
-  return `<button type="button" class="news-zoom"${label} data-full="${esc(href)}" data-alt="${altEscaped}"${cap}><img src="${esc(href)}" alt="${altEscaped}"${load}></button>`;
+  return `<button type="button" class="news-zoom"${label} data-full="${esc(newsWebpSrc(href))}" data-alt="${altEscaped}"${cap}>${newsPhoto(href, altEscaped, load)}</button>`;
 }
 function newsFigure(href, altRaw, captionRaw) {
   const alt = esc(altRaw || '');
