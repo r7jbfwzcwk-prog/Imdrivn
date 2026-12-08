@@ -3627,3 +3627,10 @@ body.has-terms-consent{overflow:hidden}
 @media(max-width:759px) and (min-height:740px){
   body.is-lanes .lane-4x4 .path .wide{margin-top:-10.93px !important;margin-bottom:-10.93px !important;transform:translateY(-4px)}
 }
+
+@media(min-width:769px) and (max-width:1023px){
+  .partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:700px) and (max-width:768px){
+  .partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
