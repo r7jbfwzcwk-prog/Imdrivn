@@ -3602,3 +3602,16 @@ body.has-terms-consent{overflow:hidden}
 @media(max-width:768px){
  .contact-us > .eyebrow{display:none}
 }
+
+/* Games tab (admin only) */
+.games-page{padding-top:24px;padding-bottom:96px}
+.games-page h1{margin:4px 0 16px;font-size:1.6rem;letter-spacing:.08em;text-transform:uppercase}
+.games-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.games-tile{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid #2a2a2e;border-radius:12px;background:#0c0c0e;color:#f2f2f2;text-decoration:none}
+.games-tile b{color:#d9a441;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase}
+.games-tile span{color:#9a9aa2;font-size:.9rem}
+.games-tile em{align-self:flex-start;margin-top:6px;padding:8px 16px;border:1px solid #d9a441;border-radius:8px;color:#d9a441;font-style:normal;font-weight:600}
+.games-tile:hover,.games-tile:focus-visible{border-color:#d9a441;outline:none}
+.games-back{margin:0 0 8px}
+.games-back a{color:#d9a441;text-decoration:none;font-size:.9rem}
+@media(min-width:769px){.games-grid{grid-template-columns:repeat(3,1fr)}}

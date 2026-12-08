@@ -321,11 +321,13 @@
     // ------------- RUNNER -------------
     var R = [], C = [];
     function add_(arr, t0, t1, f) { arr.push({ t0: t0, t1: t1, dur: t1 - t0, f: f }); }
-    // offscreen entry: leap in from beyond the left edge of the screen onto the top of the LIST FREE card
+    // offscreen entry: run in from beyond the left edge of the screen, inside the top-left of the LIST FREE card,
+    // below the "How do you want to sell?" heading (was a leap onto the card top that crossed the heading on phones)
+    var ENTRY_DROP = 55;   // px (x S) below the LIST FREE card top edge
     var offX = -34 * S, entryKeys = [[0, L_leap], [0.55, L_leap], [0.82, L_landprep], [1, L_crouch(0.55)]];
-    add_(R, 0.25, 1.22, AIR(V(offX, GY(c1T) - 46 * S), V(xC1, GY(c1T) - HC * S), 26, 0, 0, 1, 1, entryKeys, { g1: c1T }));
-    add_(R, 1.22, 1.32, CROUCH(xC1, xC1 + 2 * S, c1T, 1, 1, 0.6));
-    add_(R, 1.32, 2.02, JUMP(xC1 + 2 * S, c1T, xLF0, lfT, 12, 'leap', 1));
+    add_(R, 0.25, 1.22, AIR(V(offX, GY(c1T) + ENTRY_DROP * S), V(xC1, GY(c1T) + ENTRY_DROP * S), 0, 0, 0, 1, 1, entryKeys, {}));
+    add_(R, 1.22, 1.32, CROUCH(xC1, xC1 + 2 * S, c1T + ENTRY_DROP * S, 1, 1, 0.6));
+    add_(R, 1.32, 2.02, JUMP(xC1 + 2 * S, c1T + ENTRY_DROP * S, xLF0, lfT, 12, 'leap', 1));
     add_(R, 2.02, 2.15, CROUCH(xLF0, xLF0 + 3, lfT, 1, 1, 0.5));
     add_(R, 2.15, 2.65, RUN(xLF0 + 3, xLFv, lfT, 1, 'in', 0.22, 0));
     add_(R, 2.65, 3.05, JUMP(xLFv, lfT, xB1, b1T, 12, 'leap', 1));
@@ -486,9 +488,9 @@
     // ------------- CHASER -------------
     var CL = 0.34, cph = PI * 0.5;
     var xC1c = A.c1L + 26 * S;
-    add_(C, 0.62, 1.56, AIR(V(offX, GY(c1T) - 40 * S), V(xC1c, GY(c1T) - HC * S), 24, 0, 0, 1, 1, entryKeys, { g1: c1T }));
-    add_(C, 1.56, 1.68, CROUCH(xC1c, xC1c, c1T, 1, 1, 0.6));
-    add_(C, 1.68, 2.42, JUMP(xC1c, c1T, xLF0 - 10 * S, lfT, 12, 'leap', 1));
+    add_(C, 0.62, 1.56, AIR(V(offX, GY(c1T) + ENTRY_DROP * S), V(xC1c, GY(c1T) + ENTRY_DROP * S), 0, 0, 0, 1, 1, entryKeys, {}));
+    add_(C, 1.56, 1.68, CROUCH(xC1c, xC1c, c1T + ENTRY_DROP * S, 1, 1, 0.6));
+    add_(C, 1.68, 2.42, JUMP(xC1c, c1T + ENTRY_DROP * S, xLF0 - 10 * S, lfT, 12, 'leap', 1));
     add_(C, 2.42, 2.52, CROUCH(xLF0 - 10 * S, xLF0 - 7 * S, lfT, 1, 1, 0.45));
     add_(C, 2.52, 2.86, RUN(xLF0 - 7 * S, xLFv - 6 * S, lfT, 1, '', CL, cph));
     var xB1c = xB1 - 16 * S;

@@ -37,8 +37,9 @@ function armBuyinParkour(){
     if(!window.BuyinParkour||!lanes)return;
     run=window.BuyinParkour.mount(lanes);
   };
-  stopBuyinParkour=()=>{removeEventListener('resize',onResize);if(run)run.destroy();run=null;stopBuyinParkour=()=>{}};
+  stopBuyinParkour=()=>{removeEventListener('resize',onResize);removeEventListener('imdrivn-anim',onResize);if(run)run.destroy();run=null;stopBuyinParkour=()=>{}};
   addEventListener('resize',onResize);
+  addEventListener('imdrivn-anim',onResize);
   onResize();
 }
 let stopHomeRoll=()=>{};
@@ -60,8 +61,9 @@ function armHomeBattle(token){
     if(!window.MJBattle||!buyEl||!sellEl)return;
     battle=window.MJBattle.mount(buyEl,sellEl,{avoid:'.og-desk-seal'});
   };
-  stopHomeBattle=()=>{removeEventListener('resize',onResize);if(battle)battle.destroy();battle=null;stopHomeBattle=()=>{}};
+  stopHomeBattle=()=>{removeEventListener('resize',onResize);removeEventListener('imdrivn-anim',onResize);if(battle)battle.destroy();battle=null;stopHomeBattle=()=>{}};
   addEventListener('resize',onResize);
+  addEventListener('imdrivn-anim',onResize);
   onResize();
 }
 async function home(){const token=++homeToken;stopHomeRoll();main.innerHTML=`
@@ -968,6 +970,33 @@ body.querySelectorAll('[data-restore-thread]').forEach(b=>b.onclick=async()=>{b.
 body.querySelectorAll('[data-restore-post]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await AdminMod.restorePost(b.dataset.restorePost);toast('Reply restored.');adminPage()}catch(ex){b.disabled=false;toast(ex.message||'Could not restore that.','error')}});
 body.querySelectorAll('[data-report-review]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await Reports.review(b.dataset.reportReview);b.closest('.report-row').remove();toast('Marked reviewed.')}catch(ex){b.disabled=false;toast(ex.message||'Could not update that report.','error')}})}
 function canSeeReports(){return !!(Auth.user&&Auth.profile&&Auth.profile.is_admin)}
+const GAMES=[{id:'drag',name:'Drag Race',blurb:'Quarter mile. Pick a car, hold through the ambers and launch on green.',js:'drag.js?v=3',css:'drag.css?v=2',run:()=>window.dragRace&&window.dragRace()}];
+const gameLoads={};
+function loadGameAssets(g){
+  if(gameLoads[g.id])return gameLoads[g.id];
+  const jobs=[];
+  if(g.css)jobs.push(new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=g.css;l.onload=ok;l.onerror=no;document.head.appendChild(l)}));
+  if(g.js)jobs.push(new Promise((ok,no)=>{const s=document.createElement('script');s.src=g.js;s.onload=ok;s.onerror=no;document.body.appendChild(s)}));
+  return gameLoads[g.id]=Promise.all(jobs).catch(e=>{delete gameLoads[g.id];throw e});
+}
+async function gamesPage(id){
+  const token=++viewToken;
+  try{await Auth.ready}catch(e){}
+  if(token!==viewToken)return;
+  if(!canSeeReports()){main.innerHTML='';location.replace(location.pathname+location.search+'#/');return}
+  const g=GAMES.find(x=>x.id===id);
+  if(g){
+    main.innerHTML='<div class="route-wait" aria-busy="true" style="min-height:40vh"></div>';
+    try{await loadGameAssets(g)}catch(e){if(token===viewToken)main.innerHTML='<div class="wrap"><h1>Games</h1><p class="muted">That game would not load. Try again.</p><p><a class="btn" href="#/games">Back to games</a></p></div>';return}
+    if(token!==viewToken)return;
+    g.run();
+    const back=document.createElement('p');back.className='games-back';back.innerHTML='<a href="#/games">&larr; All games</a>';
+    const root=main.firstElementChild;if(root)root.prepend(back);
+    return;
+  }
+  main.innerHTML='<div class="wrap games-page"><div class="eyebrow">IM DRIVN</div><h1>Games</h1><div class="games-grid">'+GAMES.map(x=>'<a class="games-tile" href="#/games/'+x.id+'"><b>'+esc(x.name)+'</b><span>'+esc(x.blurb)+'</span><em>Play</em></a>').join('')+'</div></div>';
+}
+
 function canUsePpsr(){return true}
 function sectionSwitch(current){const label=current==='reports'?'Reports & Admin':'Messages';return `<div class="msg-switch"><h1 style="font-size:clamp(1.05rem,4.4vw,2rem)"><button type="button" class="msg-switch-btn" id="msg-switch" aria-haspopup="menu" aria-expanded="false" aria-controls="msg-switch-menu">${label}<svg class="msg-caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5"/></svg></button></h1><div class="msg-switch-menu" id="msg-switch-menu" role="menu" hidden><a role="menuitem" href="#/messages"${current==='messages'?' aria-current="page"':''}>Messages</a><a role="menuitem" href="#/reports"${current==='reports'?' aria-current="page"':''}>Reports & Admin</a></div></div>`}
 function deskThreadHtml(t){const replies=(t.replies||[]).length?(t.replies||[]).map(r=>`<p class="admin-reply"><span>${esc(r.body)}</span><span class="muted">IM DRIVN · ${esc(r.when)}</span></p>`).join(''):'<p class="admin-reply"><span class="muted">No reply yet.</span></p>';const link=t.listingId?`<p><a href="#/car/${esc(t.listingId)}">View the ad</a></p>`:'';return `<article class="admin-thread"><p class="eyebrow">${t.kind==='contact'?'Contact us':'Report'}</p><h3>${esc(t.title)}</h3>${t.body?`<p>${esc(t.body)}</p>`:''}${link}<p class="muted">${esc(t.when)}</p>${replies}</article>`}
@@ -1278,7 +1307,7 @@ function draw(order,certUrl){if(!order){host.innerHTML='<h1>Report not found</h1
 function whenText(value){if(!value)return '-';const d=new Date(value);if(Number.isNaN(d.getTime()))return String(value);return d.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}
 async function messageEmailsOffPage(token){const token2=++viewToken;main.innerHTML=`${pageClose()}<div class="wrap form account-details"><p class="eyebrow">Emails</p><h1>Message emails</h1><p class="muted" role="status">Turning them off\u2026</p></div>`;bindPageClose();let ok=false,err='';try{ok=await AccountSettings.messageEmailsOff(token)}catch(e){err=e.message||''}if(token2!==viewToken)return;const box=main.querySelector('.account-details');if(!box)return;box.innerHTML=`<p class="eyebrow">Emails</p><h1>Message emails</h1>${ok?'<p>Message emails are off. You\u2019ll still see new messages on the site.</p><p class="muted">Changed your mind? Turn them back on in Edit my details.</p>':`<p class="err" role="alert">${esc(err||'That link has expired or was already used.')}</p><p class="muted">You can turn message emails off in Edit my details.</p>`}<div class="auth-row"><a class="btn solid" href="#/garage/details">Edit my details</a><a class="btn" href="#/">Home</a></div>`}
 function route(){bindMemberVinInspect();stopHomeBattle();stopBuyinParkour();const here=hashParts().p;if(here!=='vin')lastNonVinHash=location.hash||'#/';if(!authNextHold&&here!=='join'&&here!=='welcome')clearAuthNext();stopWelcomeTimer();const quiz=document.getElementById('finance-quiz');if(quiz)quiz.remove();Presence.nudge();if(Auth&&Auth.user&&!Auth.recovery)maybeTermsConsent();else closeTermsConsent();resetNewsMeta();closeAlerts();if(hashParts().p==='how')history.replaceState(null,'',location.pathname+location.search+'#/about');document.body.classList.remove('menu-open');closeMenu(false);closeSort(false);dropChat();if(typeof closeLiveRoom==='function')closeLiveRoom();if(garageAdd._key){document.removeEventListener('keydown',garageAdd._key);garageAdd._key=null}if(ListFlow._key){document.removeEventListener('keydown',ListFlow._key);ListFlow._key=null}if(ValueFlow._key){document.removeEventListener('keydown',ValueFlow._key);ValueFlow._key=null}const {p,a,b,params}=hashParts();if(p==='buy'){const requested=params.get('sort');if(sortOk(requested)){SORT=requested;localStorage.setItem('imdrivn_sort',SORT)}}syncSortUi();const onFeed=p==='buy';const modebar=document.querySelector('.modebar');if(modebar)modebar.hidden=!(onFeed||p==='car');const sortBtn=$('#sortbtn');if(sortBtn)sortBtn.hidden=!onFeed;const feedSearch=$('#feedsearch');if(feedSearch)feedSearch.hidden=!onFeed;const showHeaderSearch=p==='buy'||p==='buyin';document.body.classList.toggle('is-buy',showHeaderSearch);const headerSearch=$('#sbtn');if(headerSearch){headerSearch.hidden=!showHeaderSearch;if(!showHeaderSearch)setSearchOpen(false)}const forumSearch=$('#forumsearch');if(forumSearch){forumSearch.hidden=p!=='forum';if(p!=='forum')closeForumSearch()}io&&io.disconnect();feedToken++;homeToken++;viewToken++;
-pendingRestore=p==='buy'&&lastRoute==='car'&&feedReturn&&snapMatches();const pages={'':home,buy:()=>buy(),buyin:buyChooser,saved:()=>buy(1),garage:()=>a==='details'?accountDetails():garage(a==='ads'),merch,msgs,messages:()=>a?chatThread(a):inbox(),car:()=>car(a),sell,list,valuation,vin:()=>openVinOrSoon(()=>a==='r'&&b?vinReport(b):vinPage()),how:aboutPage,about:aboutPage,terms:termsPage,partners:partnersPage,'we-helpin':helpinPage,membership:membershipPage,admin:adminPage,join,u:()=>publicProfile(a),reports:reportsPage,forum:()=>a==='live'?forumLive():a==='t'&&b?forumThread(b, params.get('reply')):a?forumCategory(a):forumIndex(),news:()=>a?newsArticle(a):newsFeed(),boost:()=>openListingBoost(a),top:()=>openListingTop(a),drag:dragRace,welcome:welcomePage,emails:()=>a==='off'&&b?messageEmailsOffPage(b):accountDetails()};if(p==='car'){if(BUY==='all')document.body.classList.add('is-all');else setMode(BUY);syncTabs()}document.body.classList.toggle('is-home',p===''||!Object.prototype.hasOwnProperty.call(pages,p||''));document.body.classList.toggle('is-all',(p==='buy'||p==='car')&&BUY==='all');document.body.classList.toggle('is-lanes',p==='buyin');document.body.classList.toggle('lane-on',(p==='buy'||p==='car')&&MODES.includes(BUY));document.body.classList.toggle('is-sell',p==='sell');document.body.classList.toggle('is-list',p==='list');document.body.classList.toggle('is-wholesale',p==='valuation');document.body.classList.toggle('is-welcome',p==='welcome');document.body.classList.toggle('is-forum',p==='forum');document.body.classList.toggle('is-livechat',p==='forum'&&a==='live');const run=pages[p||'']||home;if(run!==home&&main.querySelector('.landing'))main.innerHTML='<div class="route-wait" aria-busy="true" style="min-height:100vh"></div>';
+pendingRestore=p==='buy'&&lastRoute==='car'&&feedReturn&&snapMatches();const pages={'':home,buy:()=>buy(),buyin:buyChooser,saved:()=>buy(1),garage:()=>a==='details'?accountDetails():garage(a==='ads'),merch,msgs,messages:()=>a?chatThread(a):inbox(),car:()=>car(a),sell,list,valuation,vin:()=>openVinOrSoon(()=>a==='r'&&b?vinReport(b):vinPage()),how:aboutPage,about:aboutPage,terms:termsPage,partners:partnersPage,'we-helpin':helpinPage,membership:membershipPage,admin:adminPage,join,u:()=>publicProfile(a),reports:reportsPage,forum:()=>a==='live'?forumLive():a==='t'&&b?forumThread(b, params.get('reply')):a?forumCategory(a):forumIndex(),news:()=>a?newsArticle(a):newsFeed(),boost:()=>openListingBoost(a),top:()=>openListingTop(a),games:()=>gamesPage(a),welcome:welcomePage,emails:()=>a==='off'&&b?messageEmailsOffPage(b):accountDetails()};if(p==='car'){if(BUY==='all')document.body.classList.add('is-all');else setMode(BUY);syncTabs()}document.body.classList.toggle('is-home',p===''||!Object.prototype.hasOwnProperty.call(pages,p||''));document.body.classList.toggle('is-all',(p==='buy'||p==='car')&&BUY==='all');document.body.classList.toggle('is-lanes',p==='buyin');document.body.classList.toggle('lane-on',(p==='buy'||p==='car')&&MODES.includes(BUY));document.body.classList.toggle('is-sell',p==='sell');document.body.classList.toggle('is-list',p==='list');document.body.classList.toggle('is-wholesale',p==='valuation');document.body.classList.toggle('is-welcome',p==='welcome');document.body.classList.toggle('is-forum',p==='forum');document.body.classList.toggle('is-livechat',p==='forum'&&a==='live');const run=pages[p||'']||home;if(run!==home&&main.querySelector('.landing'))main.innerHTML='<div class="route-wait" aria-busy="true" style="min-height:100vh"></div>';
 Promise.resolve(run()).catch(()=>{});
 if(!(p==='buy'&&pendingRestore))scrollTo(0,0);main.focus({preventScroll:true});lastRoute=p||'';
 const section=p==='forum'?'forum':(p==='messages'||p==='msgs')?'messages':(p||'');
