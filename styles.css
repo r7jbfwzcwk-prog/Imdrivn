@@ -3615,3 +3615,11 @@ body.has-terms-consent{overflow:hidden}
 .games-back{margin:0 0 8px}
 .games-back a{color:#d9a441;text-decoration:none;font-size:.9rem}
 @media(min-width:769px){.games-grid{grid-template-columns:repeat(3,1fr)}}
+/* Top ad pointer bubble in My Garage (Feature your ad tile, new listing). Overlay only, no layout change. */
+.topad-pointer{position:absolute;z-index:6;display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);padding:9px 8px 9px 12px;border:1px solid #f5c518;border-radius:8px;background:#000;color:#f5c518;font-family:var(--font-body);font-size:.82rem;font-weight:600;line-height:1.2;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.55);animation:topad-pointer-in .28s ease-out both}
+.topad-pointer-arrow{position:absolute;top:-6px;left:var(--tap-ax,50%);width:10px;height:10px;margin-left:-5px;border-left:1px solid #f5c518;border-top:1px solid #f5c518;background:#000;transform:rotate(45deg)}
+.topad-pointer-text{position:relative}
+.topad-pointer-x{position:relative;display:grid;place-items:center;flex:none;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;color:#f5c518;font-size:18px;line-height:1;cursor:pointer}
+.topad-pointer-x:hover,.topad-pointer-x:focus-visible{background:rgba(245,197,24,.16);outline:none}
+@keyframes topad-pointer-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.topad-pointer{animation:none}}
