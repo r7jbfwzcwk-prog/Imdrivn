@@ -349,7 +349,7 @@ body.is-lanes footer{border-top:1px solid #d9a441}
   .buy-rule .btn.inspect-book,.buy-rule #how-vin{display:inline-flex;margin-top:0;vertical-align:middle;white-space:nowrap}
 }
 @media(max-width:768px){
-  .buy-rule #how-vin{display:inline-flex;margin-top:0;vertical-align:middle}
+  .buy-rule #how-vin{display:flex;margin-top:12px}
 }
 .smart h3{font-family:var(--font-body);font-style:normal;font-weight:600;text-transform:none;letter-spacing:0;font-size:1rem;margin:var(--s-5) 0 var(--s-3)}
 .smart-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -3623,3 +3623,7 @@ body.has-terms-consent{overflow:hidden}
 .topad-pointer-x:hover,.topad-pointer-x:focus-visible{background:rgba(245,197,24,.16);outline:none}
 @keyframes topad-pointer-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.topad-pointer{animation:none}}
+
+@media(max-width:759px) and (min-height:740px){
+  body.is-lanes .lane-4x4 .path .wide{margin-top:-10.93px !important;margin-bottom:-10.93px !important;transform:translateY(-4px)}
+}
