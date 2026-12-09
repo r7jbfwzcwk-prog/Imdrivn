@@ -401,6 +401,7 @@ function detectOwnExtras() {
   }
   return ownExtraTask;
 }
+try { if (Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k))) detectOwnExtras(); } catch (e) {}
 function ownProfileCols() {
   return 'id,username,display_name,avatar_url,created_at,og_number,is_admin,member_verified,membership_status,current_period_end,stripe_customer_id,stripe_subscription_id' + (Presence.column ? ',last_seen_at' : '') + ownExtraCols;
 }
@@ -592,6 +593,7 @@ const Auth = {
     if (!this.user) { this.profile = null; this.location = null; this.likes = new Set(); this.saves = new Set(); return; }
     await Presence.ready;
     await detectOwnExtras();
+    const locTask = this.pullLocation().catch(() => {});
     const [profile, likes, saves] = await Promise.all([
       sb.from('profiles').select(ownProfileCols()).eq('id', this.user.id).maybeSingle(),
       sb.from('likes').select('listing_id').eq('user_id', this.user.id),
@@ -600,7 +602,7 @@ const Auth = {
     this.profile = profile.error ? null : profile.data;
     this.likes = new Set(likes.error ? [] : (likes.data || []).map(r => r.listing_id));
     this.saves = new Set(saves.error ? [] : (saves.data || []).map(r => r.listing_id));
-    try { await this.pullLocation(); } catch (e) {}
+    await locTask;
     PrivateDetails.get().catch(() => {});
     try { await this.keepAppleName(); } catch (e) {}
     try { await this.applySignupTerms(); } catch (e) {}
@@ -1603,6 +1605,52 @@ async function dataUrlToBlob(url) {
   const res = await fetch(url);
   return res.blob();
 }
+/* Card covers: one small sharp WebP per ad, stored next to the first photo as <uid>/<uuid>-cover.webp.
+   No database column: the cover path is derived from the photo path. Cards fall back to the full photo if a cover is missing. */
+const COVER_W = 1400;
+function coverPath(path) {
+  const m = /^([^/]+\/[^/]+)\.(?:jpe?g|png|webp|heic)$/i.exec(String(path || ''));
+  return m ? m[1] + '-cover.webp' : '';
+}
+function coverUrl(src) {
+  const cp = coverPath(listingPhotoPath(src));
+  return cp ? photoUrl(cp) : '';
+}
+async function makeCoverBlob(blob) {
+  let bmp;
+  try { bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch (e) { return null; }
+  const scale = Math.min(1, COVER_W / (bmp.width || 1));
+  const tw = Math.max(1, Math.round(bmp.width * scale));
+  const th = Math.max(1, Math.round(bmp.height * scale));
+  let cur = bmp, cw = bmp.width, ch = bmp.height;
+  while (cw / 2 >= tw && ch / 2 >= th) {
+    const step = document.createElement('canvas');
+    step.width = Math.round(cw / 2); step.height = Math.round(ch / 2);
+    const sctx = step.getContext('2d');
+    sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
+    sctx.drawImage(cur, 0, 0, step.width, step.height);
+    cur = step; cw = step.width; ch = step.height;
+  }
+  const out = document.createElement('canvas');
+  out.width = tw; out.height = th;
+  const octx = out.getContext('2d');
+  octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
+  octx.drawImage(cur, 0, 0, tw, th);
+  let res = await canvasBlob(out, 'image/webp', 0.88);
+  if (!res || res.type !== 'image/webp') res = await canvasBlob(out, 'image/jpeg', 0.9);
+  return res;
+}
+async function ensureCover(path, hint) {
+  try {
+    const cp = coverPath(path);
+    if (!cp || !sb) return;
+    try { const head = await fetch(photoUrl(cp), { method: 'HEAD' }); if (head.ok) return; } catch (e) {}
+    const src = hint && String(hint).startsWith('data:') ? await dataUrlToBlob(hint) : await (await fetch(photoUrl(path))).blob();
+    const out = await makeCoverBlob(src);
+    if (!out) return;
+    await sb.storage.from('listing-photos').upload(cp, out, { contentType: out.type, cacheControl: '31536000', upsert: false });
+  } catch (e) {}
+}
 async function uploadPaths(uid, dataUrls, folder) {
   const paths = [];
   for (const url of dataUrls || []) {
@@ -1805,6 +1853,7 @@ const ListingStore = {
       if (paths.length) await sb.storage.from('listing-photos').remove(paths);
       throw new Error('Could not save your contact details, so the ad was not posted. ' + dbMessage(contact.error));
     }
+    if (paths.length) ensureCover(paths[0], (listing.photos || []).find(Boolean));
     await PrivateDetails.save({ fullName: listing.name, state: listing.state });
     noteVehicleName(listing.make, listing.model);
     return this.get(inserted.data.id);
@@ -1872,7 +1921,8 @@ const ListingStore = {
       const path = listingPhotoPath(item);
       return path && path.split('/')[0] === uid ? path : '';
     }).filter(Boolean);
-    if (drop.length) await sb.storage.from('listing-photos').remove(drop);
+    if (drop.length) await sb.storage.from('listing-photos').remove(drop.concat(drop.map(coverPath).filter(Boolean)));
+    if (next.length) ensureCover(next[0], incoming[0]);
     await saveListingContact(id, uid, email, mobile);
     await PrivateDetails.save({ fullName: listing.name, state: listing.state });
     noteVehicleName(listing.make, listing.model);
