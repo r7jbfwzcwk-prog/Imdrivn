@@ -679,11 +679,10 @@ const Auth = {
       return true;
     }
     if (isOAuthAuthProvider(this.user)) {
-      const pendingOauth = peekPendingOauthTerms();
-      if (!pendingOauth) return false;
-      const ok = await this.acceptTerms(pendingOauth.at, pendingOauth.version);
-      if (ok) clearPendingOauthTerms();
-      return ok;
+      // Google and Apple consent is always given in the "Agree to continue" pop-up after they return,
+      // so a tick remembered before the redirect (older cached page) is dropped, not recorded.
+      clearPendingOauthTerms();
+      return false;
     }
     const recorded = signupTermsFromMeta(this.user);
     if (!recorded) return false;
