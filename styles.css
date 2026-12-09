@@ -3689,3 +3689,65 @@ body.has-terms-consent{overflow:hidden}
   .og-rv-btn{margin-top:36px;min-width:220px;font-size:1.1rem}
 }
 @media(prefers-reduced-motion:reduce){.og-reveal,.og-reveal *{animation:none !important;transition:none !important}.og-rv-sparks{display:none}.og-reveal.is-done .og-rv-badge .og-badge{animation:none !important}}
+
+
+/* desktop-phone-chat: on the listing page the Message seller block becomes a mini in-app chat inside a phone outline. Desktop only (1024px and up); tablet and mobile keep the button. */
+.phone-chat{display:none}
+@media(min-width:1024px){
+  #contact.has-phone>p.muted,#contact.has-phone>#msg-seller{display:none}
+  #contact.has-phone{min-width:0;padding:var(--s-4) 0 0;background:transparent;border-color:transparent;box-shadow:none}
+  #contact.has-phone>h2{margin:0 0 var(--s-4);text-align:center}
+  .phone-chat{display:block;width:min(100%,300px);margin:0 auto}
+  .phone-chat,.phone-body,.phone-screen,.phone-pin,.phone-pin-copy{min-width:0}
+  .phone-body{position:relative;height:600px;max-height:calc(100vh - 120px);min-height:520px;padding:9px;border-radius:48px;background:linear-gradient(150deg,#2b2417 0%,#0c0c0d 22%,#0c0c0d 78%,#2b2417 100%);box-shadow:0 0 0 1.5px #d9a441,inset 0 0 0 1px rgba(217,164,65,.28),0 20px 44px rgba(0,0,0,.6),0 0 28px rgba(217,164,65,.14)}
+  .phone-key{position:absolute;width:3px;border-radius:2px;background:linear-gradient(180deg,#e7bd68,#a77b2c)}
+  .phone-key-a{left:-4px;top:92px;height:24px}
+  .phone-key-up{left:-4px;top:134px;height:44px}
+  .phone-key-down{left:-4px;top:188px;height:44px}
+  .phone-key-side{right:-4px;top:150px;height:70px}
+  .phone-screen{position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden;border-radius:39px;background:#050506;border:1px solid #1c1c1f}
+  .phone-status{position:relative;flex:none;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 24px 0 26px;color:#f2f2f2}
+  .phone-brand{font:700 9px/1 var(--font-body);letter-spacing:.14em;color:#d9a441}
+  .phone-island{position:absolute;top:11px;left:50%;width:86px;height:24px;margin-left:-43px;border-radius:999px;background:#000;box-shadow:0 0 0 1px #17171a}
+  .phone-island::after{content:"";position:absolute;right:9px;top:8px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#2c3448,#07080c 70%)}
+  .phone-icons{display:flex;align-items:center;gap:5px}
+  .phone-bars{display:flex;align-items:flex-end;gap:1.5px;height:9px}
+  .phone-bars b{display:block;width:2.5px;border-radius:1px;background:#f2f2f2}
+  .phone-bars b:nth-child(1){height:3px}.phone-bars b:nth-child(2){height:5px}.phone-bars b:nth-child(3){height:7px}.phone-bars b:nth-child(4){height:9px}
+  .phone-batt{position:relative;display:block;width:20px;height:10px;border:1px solid rgba(242,242,242,.7);border-radius:3px}
+  .phone-batt::before{content:"";position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:70%;border-radius:1.5px;background:#d9a441}
+  .phone-batt::after{content:"";position:absolute;right:-3px;top:3px;width:1.5px;height:3px;border-radius:0 1px 1px 0;background:rgba(242,242,242,.7)}
+  .phone-head{flex:none;display:flex;align-items:center;gap:10px;padding:4px 14px 10px;border-bottom:1px solid var(--c-line)}
+  .phone-av{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #d9a441;background:#15120b;color:#d9a441;font:700 .9rem/1 var(--font-body)}
+  .phone-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.2}
+  .phone-who .handle{font-size:.92rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .phone-sub{font-size:11px;color:#9a9aa2}
+  .phone-open{flex:none;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#d9a441;text-decoration:none}
+  .phone-open:hover{text-decoration:underline}
+  .phone-open[hidden]{display:none}
+  .phone-pin{flex:none;display:flex;align-items:center;gap:8px;margin:8px 10px 0;padding:6px;border:1px solid var(--acc-dim);border-radius:12px;background:#101012}
+  .phone-pin-shot{flex:none;width:54px;height:36px;border-radius:7px;overflow:hidden;background:#111}
+  .phone-pin-shot img{width:100%;height:100%;object-fit:cover}
+  .phone-pin-copy{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+  .phone-pin-copy strong{font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .phone-pin-copy .price{margin:0;font-size:.75rem;font-weight:600}
+  .phone-chat .bubbles{flex:1;min-height:0;max-height:none;margin:0;padding:10px 12px;gap:6px;overflow-y:auto;overscroll-behavior:contain}
+  .phone-chat .bubble-wrap{max-width:84%}
+  .phone-chat .bubble{padding:7px 11px;border-radius:16px;font-size:.86rem;line-height:1.35}
+  .phone-chat .bubble.mine{border-bottom-right-radius:4px}
+  .phone-chat .bubble.theirs{border-bottom-left-radius:4px}
+  .phone-chat .read-flag{font-size:10px}
+  .phone-empty{margin:auto 6px;text-align:center;font-size:.82rem;line-height:1.45}
+  .phone-err{flex:none;margin:0 12px 4px;font-size:.75rem}
+  .phone-err:empty{display:none}
+  .phone-chat .composer{position:static;bottom:auto;flex:none;gap:6px;padding:8px 10px 24px;background:#050506;border-top:1px solid var(--c-line)}
+  .phone-chat .composer input{min-height:38px;padding:0 14px;border-radius:999px;font-size:.86rem}
+  .phone-chat .composer .btn{min-height:38px;padding:0 14px;border-radius:999px;font-size:.66rem;letter-spacing:.12em}
+  .phone-home{position:absolute;left:50%;bottom:8px;width:104px;height:4px;margin-left:-52px;border-radius:4px;background:rgba(242,242,242,.55);pointer-events:none}
+  .phone-gate{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 20px 34px;text-align:center}
+  .phone-gate .auth-gate-mark{display:grid;place-items:center;width:58px;height:58px;border:1px solid rgba(217,164,65,.4);border-radius:50%;color:#d9a441}
+  .phone-gate .auth-gate-mark svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+  .phone-gate-title{margin:4px 0 0;font-weight:700;font-size:1rem}
+  .phone-gate .muted{margin:0 0 6px;font-size:.84rem;line-height:1.45}
+  .phone-gate .btn{width:100%;min-height:42px;padding:0 16px}
+}

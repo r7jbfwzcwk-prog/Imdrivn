@@ -2308,6 +2308,16 @@ const Chat = {
       };
     });
   },
+  async find(listing) {
+    if (!sb || !Auth.user || !listing || !listing.id) return null;
+    let q = sb.from('conversations').select('id,listing_id,buyer_id,seller_id,created_at,last_message_at,last_message,buyer_last_read,seller_last_read').eq('listing_id', listing.id).eq('buyer_id', Auth.user.id);
+    if (listing.user_id) q = q.eq('seller_id', listing.user_id);
+    const { data, error } = await q.maybeSingle();
+    if (error) throw new Error(chatErr(error));
+    if (!data || data.buyer_id !== Auth.user.id) return null;
+    if (listing.user_id && data.seller_id !== listing.user_id) return null;
+    return data;
+  },
   async open(listing) {
     if (!sb || !Auth.user) throw new Error('Sign in to message the seller.');
     const uid = Auth.user.id;
