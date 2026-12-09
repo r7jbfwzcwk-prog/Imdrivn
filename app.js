@@ -1339,7 +1339,93 @@ const section=p==='forum'?'forum':(p==='messages'||p==='msgs')?'messages':(p||''
 document.querySelectorAll('.bnav a, .dnav a, .nav-account, .menu-partners, .menu-helpin').forEach(x=>{const key=x.dataset.r||String(x.getAttribute('href')||'').replace(/^#\//,'');const on=(key===section&&!!section)||(key==='buy'&&(p==='car'||p==='buyin'));x.setAttribute('aria-current',on?'page':'false')});paintMembershipCopy();consumeSearchOpen()}
 function consumeSearchOpen(){let flag='';try{flag=sessionStorage.getItem('imdrivn_open_search')||''}catch(e){}if(flag!=='1')return;try{sessionStorage.removeItem('imdrivn_open_search')}catch(e){}const p=hashParts().p;if(p==='forum'){openForumSearch();return}if(p==='buy'||p==='car')setSearchOpen(true)}
 addEventListener('hashchange',()=>{try{sessionStorage.setItem('imdrivn_inapp','1')}catch(e){}route()});
-Auth.listeners.add(()=>{updateNav();watchInbox();if(Auth.user){Presence.start();maybeTermsConsent()}else{Presence.stop();closeTermsConsent()}if(Auth.recovery){join();return}if(location.hash.startsWith('#/join')){if(Auth.user&&(authSettling||authNextHold)&&!Auth.needsHandle())return;join()}});
+/* OG reveal: one-time gold welcome for members numbered 1 to 100, shown once per member right after sign-up.
+   "Seen" is stored in the database (profiles.og_reveal_seen_at), so it never repeats on later sign-ins,
+   on another device or after clearing browser storage. */
+let ogRevealOpen=false,ogRevealTries=0,ogRevealTimer=0,ogRevealHash=false,ogRevealClaiming=false;
+const ogRevealChecked=new Set();
+async function ogRevealClaim(uid){
+  if(typeof sb==='undefined'||!sb)return null;
+  try{
+    const res=await sb.from('profiles').update({og_reveal_seen_at:new Date().toISOString()}).eq('id',uid).is('og_reveal_seen_at',null).select('id');
+    if(res.error)return null;
+    return Array.isArray(res.data)&&res.data.length===1;
+  }catch(e){return null}
+}
+function ogRevealRetry(){
+  if(!ogRevealHash){ogRevealHash=true;window.addEventListener('hashchange',()=>{ogRevealHash=false;setTimeout(maybeOgReveal,500)},{once:true})}
+  if(ogRevealTimer||ogRevealTries>=12)return;
+  ogRevealTries+=1;
+  ogRevealTimer=setTimeout(()=>{ogRevealTimer=0;maybeOgReveal()},2500);
+}
+async function maybeOgReveal(){
+  if(ogRevealOpen||ogRevealClaiming||!Auth.user||!Auth.profile||Auth.recovery)return;
+  const uid=Auth.user.id;
+  if(ogRevealChecked.has(uid))return;
+  const n=ogNum(Auth.profile.og_number);
+  if(!n)return;
+  const termsOpen=typeof Auth.needsTerms==='function'&&Auth.needsTerms();
+  if(Auth.needsHandle()||termsOpen||document.getElementById('terms-consent')||/^#\/(join|welcome)/.test(location.hash)){ogRevealRetry();return}
+  ogRevealClaiming=true;
+  let claimed=null;
+  try{claimed=await ogRevealClaim(uid)}finally{ogRevealClaiming=false}
+  if(claimed===null)return;
+  ogRevealChecked.add(uid);
+  if(claimed!==true||ogRevealOpen||!Auth.user||Auth.user.id!==uid)return;
+  openOgReveal(n,uid);
+}
+function openOgReveal(n,uid){
+  if(document.getElementById('og-reveal'))return;
+  ogRevealOpen=true;
+  const reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+  const prev=document.activeElement;
+  const pad=String(n).padStart(3,'0');
+  let sparks='';
+  for(let i=0;i<14;i++){const a=i*(360/14)+(i%2?9:-9);const r=i%3===0?1:i%3===1?.78:.58;const dx=Math.round(Math.cos(a*Math.PI/180)*100*r);const dy=Math.round(Math.sin(a*Math.PI/180)*100*r);sparks+=`<i style="--dx:${dx};--dy:${dy};--d:${(i%4)*67}ms"></i>`}
+  const el=document.createElement('div');
+  el.id='og-reveal';
+  el.className='og-reveal'+(reduced?' is-static is-done':'');
+  el.setAttribute('role','dialog');
+  el.setAttribute('aria-modal','true');
+  el.setAttribute('aria-label','You are OG member number '+n);
+  el.innerHTML=`<div class="og-rv-glow"></div><div class="og-rv-stage"><div class="og-rv-badge">${ogBadge('ogrv')}<svg class="og-rv-shine" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="ogrvc"><path d="M32 3 L57 12 V31 C57 46 46 56 32 61 C18 56 7 46 7 31 V12 Z"/></clipPath><linearGradient id="ogrvs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#ogrvc)"><g class="og-rv-bar"><rect x="-34" y="-4" width="16" height="72" fill="url(#ogrvs)" transform="skewX(-18)"/></g></g></svg><span class="og-rv-sparks" aria-hidden="true">${sparks}</span></div><p class="og-rv-num" aria-hidden="true"><span class="og-rv-label">OG #</span><span class="og-rv-digits">${reduced?pad:'000'}</span></p><p class="og-rv-copy">You're one of the first 100</p><button type="button" class="og-rv-btn" id="og-rv-btn">${reduced?'Continue':'Skip'}</button></div>`;
+  document.body.appendChild(el);
+  const btn=el.querySelector('#og-rv-btn');
+  const digits=el.querySelector('.og-rv-digits');
+  let raf=0,doneTimer=0,closing=false,autoCloseTimer=0;
+  const finish=()=>{
+    if(el.classList.contains('is-done'))return;
+    cancelAnimationFrame(raf);clearTimeout(doneTimer);
+    digits.textContent=pad;
+    el.classList.add('is-done');
+    btn.textContent='Continue';
+    autoCloseTimer=setTimeout(close,2000);
+  };
+  const close=()=>{
+    if(closing)return;closing=true;
+    cancelAnimationFrame(raf);clearTimeout(doneTimer);clearTimeout(autoCloseTimer);
+    document.removeEventListener('keydown',onKey,true);
+    const gone=()=>{el.remove();ogRevealOpen=false;if(prev&&prev.focus&&document.contains(prev))try{prev.focus({preventScroll:true})}catch(e){}};
+    if(reduced){gone();return}
+    el.classList.add('is-out');setTimeout(gone,220);
+  };
+  const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(el.classList.contains('is-done'))close();else finish()}else if(e.key==='Tab'){e.preventDefault();btn.focus()}else if((e.key==='Enter'||e.key===' ')&&document.activeElement===el){e.preventDefault();btn.click()}};
+  document.addEventListener('keydown',onKey,true);
+  btn.onclick=()=>{if(el.classList.contains('is-done'))close();else finish()};
+  el.addEventListener('pointerdown',e=>{if(!el.classList.contains('is-done')&&e.target!==btn)finish()});
+  el.tabIndex=-1;try{el.focus({preventScroll:true})}catch(e){}
+  if(reduced){autoCloseTimer=setTimeout(close,2000);return}
+  const start=performance.now(),from=1300,span=2100;
+  const tick=now=>{
+    const t=Math.min(1,Math.max(0,(now-start-from)/span));
+    const eased=1-Math.pow(1-t,3);
+    digits.textContent=String(Math.round(n*eased)).padStart(3,'0');
+    if(t<1)raf=requestAnimationFrame(tick);
+  };
+  raf=requestAnimationFrame(tick);
+  doneTimer=setTimeout(finish,4000);
+}
+Auth.listeners.add(()=>{updateNav();watchInbox();if(Auth.user){Presence.start();maybeTermsConsent();maybeOgReveal()}else{Presence.stop();closeTermsConsent()}if(Auth.recovery){join();return}if(location.hash.startsWith('#/join')){if(Auth.user&&(authSettling||authNextHold)&&!Auth.needsHandle())return;join()}});
 authNextHold=!!(Auth&&Auth.authReturn);
 SiteSettings.ready.then(paintMembershipCopy);
 Presence.onSelf=()=>{updateNav();document.querySelectorAll('[data-self-presence]').forEach(el=>{if(!Presence.online(Presence.selfSeen))return;const dot=el.querySelector(':scope > .online, .online');if(dot)dot.setAttribute('data-seen',Presence.selfSeen);else el.insertAdjacentHTML('beforeend',Presence.dot(Presence.selfSeen))})};setInterval(()=>{document.querySelectorAll('.online').forEach(el=>{if(!Presence.online(el.getAttribute('data-seen')))el.remove()})},30000);
