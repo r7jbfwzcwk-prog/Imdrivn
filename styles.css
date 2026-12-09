@@ -3751,3 +3751,12 @@ body.has-terms-consent{overflow:hidden}
   .phone-gate .muted{margin:0 0 6px;font-size:.84rem;line-height:1.45}
   .phone-gate .btn{width:100%;min-height:42px;padding:0 16px}
 }
+
+/* Mobile stacked lane chooser (max-width 759px): "4X4 OFF-ROAD" on one line like the other lane titles.
+   The <br> stays in the markup, so from 760px up (side-by-side lanes: wide phones, tablet and desktop) the title stays on two lines.
+   The 9 Dec lane-spacing nudge for the two-line title is switched off here so the one-line title keeps the same rhythm as Daily and Performance. */
+@media(max-width:759px){
+  body.is-lanes .lane-4x4 .path .wide .lane-title-break br{display:none}
+  body.is-lanes .lane-4x4 .path .wide .lane-title-break::after{content:"\00a0"}
+  body.is-lanes .lane-4x4 .path .wide{margin-top:0 !important;margin-bottom:0 !important;transform:none}
+}
