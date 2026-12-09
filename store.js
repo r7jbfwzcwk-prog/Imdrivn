@@ -1585,10 +1585,7 @@ function preparePhoto(file) {
       const ctx = c.getContext('2d');
       ctx.drawImage(im, 0, 0, w, h);
       URL.revokeObjectURL(url);
-      wordmark().then(logo => {
-        stampWordmark(ctx, logo, w, h);
-        resolve(c.toDataURL('image/jpeg', 0.85));
-      }).catch(() => reject(new Error('Could not stamp the photo. Try that one again.')));
+      resolve(c.toDataURL('image/jpeg', 0.85));
     };
     im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
     im.src = url;
