@@ -735,7 +735,7 @@ const Auth = {
     const options = { emailRedirectTo: location.origin + location.pathname, data: { terms_accepted_at: stamp, terms_version: this.termsVersion } };
     if (pending) options.data.pending_location = { suburb: pending.suburb, state: pending.state, postcode: pending.postcode, lat: pending.lat, lng: pending.lng };
     const { data, error } = await sb.auth.signUp({ email, password, options });
-    if (error) throw new Error(authMessage(error));
+    if (error) throw signupError(error);
     if (data.session) {
       await this.refreshUser();
       if (pending) { try { await AccountSettings.setLocation(pending); } catch (e) {} }
@@ -819,6 +819,11 @@ const Auth = {
     if (sb) await sb.auth.signOut();
     this.user = null; this.profile = null; this.likes = new Set(); this.saves = new Set(); this.recovery = false;
     this.emit();
+  },
+  async resendSignupConfirmation(email) {
+    if (!sb) throw new Error('Could not send that just now. Try again.');
+    const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) throw signupError(error);
   },
   async refreshUser() {
     const { data } = await sb.auth.getUser();
@@ -1173,6 +1178,24 @@ Auth.ready = Auth.init();
 Auth.authReturn = (/[?&]code=/.test(bootSearch) || /access_token/.test(bootHash)) && !Auth.recovery && !oauthErrorMessage;
 Auth.cleanUrl = cleanAuthUrl;
 
+/* Seconds to wait when Supabase refuses another confirmation email (rate limit). 0 when it is some other error. */
+function signupRateLimitSeconds(error) {
+  if (!error) return 0;
+  const msg = String(error.message || error.msg || '');
+  const code = String(error.code || error.error_code || '');
+  const status = Number(error.status || 0);
+  const limited = status === 429 || /over_email_send_rate_limit|over_request_rate_limit/i.test(code) || /for security purposes,? you can only request this after/i.test(msg) || /email rate limit exceeded/i.test(msg);
+  if (!limited) return 0;
+  const m = msg.match(/after\s+(\d+)\s+second/i);
+  const n = m ? parseInt(m[1], 10) : 60;
+  return Math.min(Math.max(n || 60, 1), 600);
+}
+function signupError(error) {
+  const err = new Error(authMessage(error));
+  const wait = signupRateLimitSeconds(error);
+  if (wait) err.signupRateLimit = wait;
+  return err;
+}
 function authMessage(error, provider) {
   const msg = error.message || error.msg || 'Something went wrong. Try again.';
   if (/weak_password|at least 6/i.test(msg)) return 'Password needs at least 6 characters.';
