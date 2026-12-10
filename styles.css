@@ -3760,3 +3760,46 @@ body.has-terms-consent{overflow:hidden}
   body.is-lanes .lane-4x4 .path .wide .lane-title-break::after{content:"\00a0"}
   body.is-lanes .lane-4x4 .path .wide{margin-top:0 !important;margin-bottom:0 !important;transform:none}
 }
+
+/* ===== IM BUYIN lane chooser on iPad (769 to 1023px, touch and mouse): same stacked layout as the phone =====
+   Five full-width rows, icon centred above the title with the tagline below, "4X4 OFF-ROAD" on one line.
+   Sizes keep the phone's proportions (title 1 : icon 1.62 : tagline 0.735 : gap 0.26) and scale with --lt, the title size.
+   Phones (768 and under) and desktop (1024 and up) are not matched by this block. */
+@media(min-width:769px) and (max-width:1023px){
+  body.is-lanes .lanes{background:transparent}
+  body.is-lanes .chooser-paths{--lt:clamp(1.3rem,min(3.4vw,2.3dvh),2.1rem);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(5,minmax(calc(var(--lt) * 5.6),1fr));gap:0;align-items:stretch}
+  body.is-lanes .lane-col,body.is-lanes .lane-daily,body.is-lanes .lane-4x4,body.is-lanes .lane-performance,body.is-lanes .lane-supercar,body.is-lanes .lane-bikes{height:auto;min-height:0;flex:none;overflow:hidden;padding:clamp(1px,.18dvh,3px) 2px;align-items:stretch;background:#000}
+  body.is-lanes .lane-daily{--lane-tint:rgba(47,123,255,.18)}
+  body.is-lanes .lane-4x4{--lane-tint:rgba(30,163,74,.18)}
+  body.is-lanes .lane-performance{--lane-tint:rgba(229,36,43,.18)}
+  body.is-lanes .lane-supercar{--lane-tint:rgba(217,164,65,.18)}
+  body.is-lanes .lane-bikes{--lane-tint:rgba(20,212,200,.18)}
+  body.is-lanes .lane-daily::before,body.is-lanes .lane-daily:hover::before,body.is-lanes .lane-daily:active::before,body.is-lanes .lane-daily.is-lit::before,body.is-lanes .lane-daily:focus-within::before,
+  body.is-lanes .lane-4x4::before,body.is-lanes .lane-4x4:hover::before,body.is-lanes .lane-4x4:active::before,body.is-lanes .lane-4x4.is-lit::before,body.is-lanes .lane-4x4:focus-within::before,
+  body.is-lanes .lane-performance::before,body.is-lanes .lane-performance:hover::before,body.is-lanes .lane-performance:active::before,body.is-lanes .lane-performance.is-lit::before,body.is-lanes .lane-performance:focus-within::before,
+  body.is-lanes .lane-supercar::before,body.is-lanes .lane-supercar:hover::before,body.is-lanes .lane-supercar:active::before,body.is-lanes .lane-supercar.is-lit::before,body.is-lanes .lane-supercar:focus-within::before,
+  body.is-lanes .lane-bikes::before,body.is-lanes .lane-bikes:hover::before,body.is-lanes .lane-bikes:active::before,body.is-lanes .lane-bikes.is-lit::before,body.is-lanes .lane-bikes:focus-within::before{background:transparent;box-shadow:none}
+  body.is-lanes .lanes .path,body.is-lanes .lanes .path:hover,body.is-lanes .lanes .path:active,body.is-lanes .lanes .path:focus-visible,body.is-lanes .lane-col:hover .path,body.is-lanes .lane-col:focus-within .path,body.is-lanes .lane-col.is-lit .path,body.is-lanes .lane-col:active .path,
+  body.is-lanes .lane-daily:hover .path,body.is-lanes .lane-4x4:hover .path,body.is-lanes .lane-performance:hover .path,body.is-lanes .lane-supercar:hover .path,body.is-lanes .lane-bikes:hover .path,
+  body.is-lanes .lane-daily:focus-within .path,body.is-lanes .lane-4x4:focus-within .path,body.is-lanes .lane-performance:focus-within .path,body.is-lanes .lane-supercar:focus-within .path,body.is-lanes .lane-bikes:focus-within .path,
+  body.is-lanes .lane-daily:active .path,body.is-lanes .lane-4x4:active .path,body.is-lanes .lane-performance:active .path,body.is-lanes .lane-supercar:active .path,body.is-lanes .lane-bikes:active .path,
+  body.is-lanes .lane-daily.is-lit .path,body.is-lanes .lane-4x4.is-lit .path,body.is-lanes .lane-performance.is-lit .path,body.is-lanes .lane-supercar.is-lit .path,body.is-lanes .lane-bikes.is-lit .path,
+  body.is-lanes .lane-daily .path:hover,body.is-lanes .lane-4x4 .path:hover,body.is-lanes .lane-performance .path:hover,body.is-lanes .lane-supercar .path:hover,body.is-lanes .lane-bikes .path:hover,
+  body.is-lanes .lane-daily .path:focus-visible,body.is-lanes .lane-4x4 .path:focus-visible,body.is-lanes .lane-performance .path:focus-visible,body.is-lanes .lane-supercar .path:focus-visible,body.is-lanes .lane-bikes .path:focus-visible,
+  body.is-lanes .lane-daily .path:active,body.is-lanes .lane-4x4 .path:active,body.is-lanes .lane-performance .path:active,body.is-lanes .lane-supercar .path:active,body.is-lanes .lane-bikes .path:active{background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),linear-gradient(var(--lane-tint),var(--lane-tint));border-color:var(--acc);box-shadow:none;transform:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  body.is-lanes .lanes .path{display:flex;flex-direction:row;align-items:center;justify-content:center;height:100%;min-height:0;max-height:100%;overflow:hidden;padding:0 8px;gap:8px;text-align:center}
+  body.is-lanes .lane-copy{container-type:inline-size;display:flex;flex:1 1 auto;align-self:stretch;flex-direction:column;align-items:center;justify-content:center;width:auto;max-width:none;min-width:0;margin:0;padding:0;gap:calc(var(--lt) * .26);text-align:center}
+  body.is-lanes .lanes .path .ico{width:calc(var(--lt) * 1.62);height:calc(var(--lt) * 1.62);margin:0;flex:0 0 auto}
+  body.is-lanes .lanes .path .wide{font-size:var(--lt);line-height:1.12;letter-spacing:.03em;margin:0;text-align:center;max-width:100%;white-space:nowrap;overflow:visible}
+  body.is-lanes .lane-4x4 .path .wide{line-height:1.12;white-space:nowrap;margin:0}
+  body.is-lanes .lane-4x4 .path .wide .lane-title-break br{display:none}
+  body.is-lanes .lane-4x4 .path .wide .lane-title-break::after{content:"\00a0"}
+  body.is-lanes .lanes .path .tag{font-size:calc(var(--lt) * .735);line-height:1.2;margin:0;text-align:center;max-width:100%}
+}
+
+/* iPad width but a short window (760px or less tall): the five rows cannot fit without scrolling, so the page scrolls instead of clipping. */
+@media(min-width:769px) and (max-width:1023px) and (max-height:760px){
+  body.is-lanes{height:auto;max-height:none;overflow:visible}
+  body.is-lanes #main,body.is-lanes .lanes,body.is-lanes .lanes-copy,body.is-lanes .chooser-paths{flex:0 0 auto;height:auto}
+  body.is-lanes .chooser-paths{grid-template-rows:repeat(5,calc(var(--lt) * 5.6))}
+}
