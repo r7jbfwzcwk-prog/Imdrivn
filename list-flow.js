@@ -207,8 +207,16 @@ const ListFlow = (() => {
       draft.cylinders = '';
       draft.induction = '';
     }
+    function conditionChoices() {
+      return typeof listingConditionsFor === 'function' ? listingConditionsFor(draft.sec) : LISTING_CONDITIONS;
+    }
+    function clearHiddenCondition() {
+      if (draft.sec === 'supercars') return;
+      if (typeof SUPERCAR_ONLY_CONDITIONS !== 'undefined' && SUPERCAR_ONLY_CONDITIONS.includes(draft.condition)) draft.condition = '';
+    }
     function rebuildSteps() {
       clearHiddenPower();
+      clearHiddenCondition();
       steps = allSteps.filter(step => (!step.boost || boosted()) && !(editing && step.id === 'post'));
       if (i >= steps.length) i = Math.max(0, steps.length - 1);
     }
@@ -366,7 +374,7 @@ const ListFlow = (() => {
         mount(body) {
           mountPicks(body, {
             id: 'condition', choice: 'condition',
-            options: LISTING_CONDITIONS.map(v => [v, v]),
+            options: conditionChoices().map(v => [v, v]),
             get: () => draft.condition,
             set(v) { draft.condition = v; }
           });
@@ -377,7 +385,7 @@ const ListFlow = (() => {
           const on = document.querySelector('.ask [data-choice="condition"][aria-pressed="true"]');
           if (on) draft.condition = on.dataset.value;
         },
-        validate: () => LISTING_CONDITIONS.includes(draft.condition) ? '' : 'Tap a condition.'
+        validate: () => conditionChoices().includes(draft.condition) ? '' : 'Tap a condition.'
       },
       {
         question: "What's your asking price?",

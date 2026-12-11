@@ -1334,9 +1334,16 @@ function storageMessage(error) {
 }
 
 const LISTING_CONDITIONS = ["It's mint", 'Pretty good', 'Not bad', 'Average', 'Rough', 'Needs work'];
+// Supercar uploads only: New and Immaculate sit above the existing grades, in this order.
+const SUPERCAR_ONLY_CONDITIONS = ['New', 'Immaculate'];
+const SUPERCAR_LISTING_CONDITIONS = SUPERCAR_ONLY_CONDITIONS.concat(LISTING_CONDITIONS);
+function listingConditionsFor(sec) {
+  return sec === 'supercars' || sec === 'supercar' ? SUPERCAR_LISTING_CONDITIONS : LISTING_CONDITIONS;
+}
 function listingCondition(listing) {
   const value = String((listing && listing.condition) || '').trim();
   if (value === 'Absolute shed') return 'Absolute shed';
+  if (SUPERCAR_ONLY_CONDITIONS.includes(value)) return value;
   return LISTING_CONDITIONS.includes(value) ? value : '';
 }
 function listingSelect() {
@@ -1920,6 +1927,7 @@ const ListingStore = {
     const paths = await uploadPaths(uid, listing.photos);
     const mode = listing.sec === 'supercars' ? 'supercar' : listing.sec;
     if (!['daily', '4x4', 'performance', 'prestige', 'supercar', 'bikes'].includes(mode)) throw new Error('Pick a lane first. Daily, 4x4 Off-road, Performance, Euro Prestige, Supercar, or Bikes.');
+    if (SUPERCAR_ONLY_CONDITIONS.includes(condition) && mode !== 'supercar') throw new Error('New and Immaculate are only for Supercar ads. Pick a condition.');
     const point = await listingPoint(listing);
     const row = {
       user_id: uid, mode,
@@ -1986,6 +1994,7 @@ const ListingStore = {
     if (powerLane(listing) && !spec.cylinders) throw new Error('Cylinders need to be a whole number from 1 to 16.');
     const mode = listing.sec === 'supercars' ? 'supercar' : listing.sec;
     if (!['daily', '4x4', 'performance', 'prestige', 'supercar', 'bikes'].includes(mode)) throw new Error('Pick a lane first. Daily, 4x4 Off-road, Performance, Euro Prestige, Supercar, or Bikes.');
+    if (SUPERCAR_ONLY_CONDITIONS.includes(condition) && mode !== 'supercar') throw new Error('New and Immaculate are only for Supercar ads. Pick a condition.');
     const point = await listingPoint(listing);
     const current = await sb.from('listings').select('id,photos,status').eq('id', id).eq('user_id', uid).maybeSingle();
     if (current.error) throw new Error(dbMessage(current.error));
