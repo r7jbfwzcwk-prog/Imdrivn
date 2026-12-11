@@ -182,6 +182,18 @@ function memberActive() {
   const status = Auth.profile && Auth.profile.membership_status;
   return status === 'active' || status === 'trialing';
 }
+async function assertEmailVerified() {
+  await Auth.ready;
+  if (!Auth.user || Auth.isEmailVerified()) return;
+  if (await Auth.refreshEmailVerified()) return;
+  if (typeof window.requireEmailVerifiedAsync === 'function') {
+    const ok = await window.requireEmailVerifiedAsync();
+    if (ok) return;
+  }
+  const err = new Error('Verify your email to unlock posting and messaging.');
+  err.code = 'email-unverified';
+  throw err;
+}
 async function assertCanPost(action) {
   await SiteSettings.ready;
   if (!SiteSettings.enabled) return;
@@ -392,7 +404,7 @@ function detectOwnExtras() {
   if (!ownExtraTask) {
     ownExtraTask = (async () => {
       if (!sb) return '';
-      const cols = ['marketing_opt_in', 'marketing_opt_out_at', 'welcomed_at', 'terms_accepted_at', 'terms_version'];
+      const cols = ['marketing_opt_in', 'marketing_opt_out_at', 'welcomed_at', 'terms_accepted_at', 'terms_version', 'email_verified_at'];
       const results = await Promise.all(cols.map(col => sb.from('profiles').select(col).limit(1).then(res => res.error ? '' : col).catch(() => '')));
       const found = results.filter(Boolean);
       ownExtraCols = found.length ? ',' + found.join(',') : '';
@@ -532,7 +544,7 @@ function rememberPendingPlace(place) {
   if (!clean) return;
   try { localStorage.setItem('imdrivn_pending_location', JSON.stringify({ suburb: clean.suburb, state: clean.state, postcode: clean.postcode, lat: clean.lat, lng: clean.lng })); } catch (e) {}
 }
-const FAST_PROFILE_COLS = 'id,username,display_name,avatar_url,created_at,og_number,is_admin,member_verified,membership_status,current_period_end,stripe_customer_id,stripe_subscription_id,last_seen_at,marketing_opt_in,marketing_opt_out_at,welcomed_at';
+const FAST_PROFILE_COLS = 'id,username,display_name,avatar_url,created_at,og_number,is_admin,member_verified,membership_status,current_period_end,stripe_customer_id,stripe_subscription_id,last_seen_at,marketing_opt_in,marketing_opt_out_at,welcomed_at,email_verified_at';
 const CORE_PROFILE_COLS = 'id,username,display_name,avatar_url,created_at,og_number,is_admin,member_verified,membership_status,current_period_end,stripe_customer_id,stripe_subscription_id';
 function cleanAuthUrl() {
   try {
@@ -740,9 +752,64 @@ const Auth = {
       await this.refreshUser();
       if (pending) { try { await AccountSettings.setLocation(pending); } catch (e) {} }
       try { await this.acceptTerms(stamp, this.termsVersion); } catch (e) {}
+      this.sendVerificationCode().catch(() => {});
       return { confirmed: true };
     }
     return { confirmed: false };
+  },
+  isEmailVerified() {
+    if (!this.user) return false;
+    const provider = this.user.app_metadata && this.user.app_metadata.provider;
+    if (provider && provider !== 'email') return true;
+    return !!(this.profile && this.profile.email_verified_at);
+  },
+  async refreshEmailVerified() {
+    if (!sb || !this.user) return false;
+    try {
+      const res = await sb.from('profiles').select('email_verified_at').eq('id', this.user.id).maybeSingle();
+      if (!res.error && res.data && this.profile) this.profile.email_verified_at = res.data.email_verified_at;
+      else if (!res.error && res.data && !this.profile) this.profile = { id: this.user.id, email_verified_at: res.data.email_verified_at };
+    } catch (e) {}
+    return this.isEmailVerified();
+  },
+  async callVerifyFunction(name, body) {
+    if (!sb || !this.user) return { ok: false, error: 'Please sign in first.' };
+    let token = '';
+    try { const { data } = await sb.auth.getSession(); token = (data && data.session && data.session.access_token) || ''; } catch (e) {}
+    if (!token) return { ok: false, error: 'Please sign in again.' };
+    let res;
+    try {
+      res = await fetch(SB_URL + '/functions/v1/' + name, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + token },
+        body: JSON.stringify(body || {})
+      });
+    } catch (e) {
+      return { ok: false, error: 'Could not reach IM DRIVN. Check your connection and try again.' };
+    }
+    let out = {};
+    try { out = await res.json(); } catch (e) {}
+    if (!out || typeof out !== 'object') out = {};
+    if (!res.ok && out.ok !== false) out.ok = false;
+    if (out.ok === false && !out.error && !out.rateLimited) out.error = 'Something went wrong. Please try again.';
+    return out;
+  },
+  async sendVerificationCode(opts) {
+    const out = await this.callVerifyFunction('send-email-verification-code', { ifNeeded: !!(opts && opts.ifNeeded) });
+    if (out.ok && out.alreadyVerified) {
+      await this.refreshEmailVerified();
+    }
+    return out;
+  },
+  async verifyEmailCode(code) {
+    const clean = String(code || '').replace(/\D/g, '').slice(0, 6);
+    if (clean.length !== 6) return { ok: false, error: 'Enter the 6-digit code from your email.' };
+    const out = await this.callVerifyFunction('verify-email-code', { code: clean });
+    if (out.ok) {
+      if (this.profile) this.profile.email_verified_at = this.profile.email_verified_at || new Date().toISOString();
+      await this.refreshEmailVerified();
+    }
+    return out;
   },
   async forgot(email) {
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
@@ -1825,6 +1892,7 @@ const ListingStore = {
     if (!Auth.user) throw new Error('Sign in before you post.');
     await Ban.assert();
     await assertCanPost('list a car');
+    await assertEmailVerified();
     const uid = Auth.user.id;
     const email = String(listing.email || '').trim();
     const mobile = auMobile(listing.mobile || listing.phone);
@@ -2125,6 +2193,7 @@ const Forum = {
   async createThread(categoryId, title, body, photo) {
     await Ban.assert();
     await assertCanPost('post on the forum');
+    await assertEmailVerified();
     let path = '';
     if (photo) path = await uploadForumPhoto(photo);
     const { data, error } = await sb.from('forum_threads')
@@ -2148,6 +2217,7 @@ const Forum = {
   async reply(threadId, body, photo) {
     await Ban.assert();
     await assertCanPost('post on the forum');
+    await assertEmailVerified();
     let path = '';
     if (photo) path = await uploadForumPhoto(photo);
     const { data, error } = await sb.from('forum_replies').insert({ thread_id: threadId, author_id: Auth.user.id, body, photo_path: path || null }).select('id').single();
@@ -2208,6 +2278,7 @@ const LiveChat = {
     await Ban.assert();
     const text = duckText(livePlain(body));
     if (!text) throw new Error('Write a message first.');
+    await assertEmailVerified();
     const wait = 2000 - (Date.now() - this.lastSent);
     if (this.lastSent && wait > 0) throw new Error('Slow down. One message every 2 seconds.');
     this.lastSent = Date.now();
@@ -2423,6 +2494,7 @@ const Chat = {
     await Ban.assert();
     const text = String(body || '').trim();
     if (!text || text.length > 2000) throw new Error('Keep the message between 1 and 2000 characters.');
+    await assertEmailVerified();
     const { data, error } = await sb.from('messages').insert({
       conversation_id: id,
       sender_id: Auth.user.id,
