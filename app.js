@@ -1322,7 +1322,8 @@ const PARTNERS = [
   {name:'GC Cars', description:'Commodore Specialists', location:'Nerang, QLD', logo:'assets/partners/gc-cars.webp?v=2', url:'https://www.commodoreconversions.com'},
   {name:'A Grade Towing & Auto', description:'Tilt Tray Towing', location:'South East, QLD', logo:'assets/partners/agrade-towing.webp?v=1'},
   {name:'Aus Auto Haus', description:'Daily drivers, performance cars and supercars.', location:'Gold Coast, QLD', logo:'assets/partners/aus-auto-haus.webp?v=1', url:'https://www.instagram.com/ausautohaus'},
-  {name:'SPR Performance', description:'Subaru Parts & Repairs', location:'Southport, QLD', logo:'assets/partners/spr-performance.webp?v=1', url:'https://www.instagram.com/spr.performance/'}
+  {name:'SPR Performance', description:'Subaru Parts & Repairs', location:'Southport, QLD', logo:'assets/partners/spr-performance.webp?v=1', url:'https://www.instagram.com/spr.performance/'},
+  {name:'Oz Prestige Exports', description:'Australian Prestige Exports', location:'Melbourne, VIC', logo:'assets/partners/oz-prestige-exports.webp?v=1', url:'https://www.ozprestigeexports.com'}
 ];
 function partnerPin(){return '<svg class="partner-pin" viewBox="0 0 11 14" width="11" height="14" aria-hidden="true"><path fill="#d9a441" d="M5.5 0a5.4 5.4 0 0 0-5.5 5.4C0 9.1 5.5 14 5.5 14S11 9.1 11 5.4A5.4 5.4 0 0 0 5.5 0z"/><circle cx="5.5" cy="5.2" r="1.55" fill="#101012"/></svg>'}
 const HELPIN={
