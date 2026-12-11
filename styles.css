@@ -3975,3 +3975,27 @@ body.lane-on[data-mode=prestige]{--acc:#a78bfa;--acc-dim:rgba(167,139,250,.6);--
 .sec-pick .sec-prestige{border-color:rgba(167,139,250,.55)}
 .sec-pick .sec-prestige .ask-choice-k{color:#a78bfa}
 .sec-pick .sec-prestige[aria-pressed=true]{border-color:#a78bfa;background:#15102a;box-shadow:0 0 0 1px #a78bfa,0 0 28px rgba(167,139,250,.35)}
+
+/* BB-97 MOBILE ONLY (<=768px): ALL pinned on the left, the lane tabs swipe horizontally in .tabs-scroll beside it. Desktop (1200+) and tablet (769-1199) untouched. */
+.tabs-scroll{display:contents}
+@media(max-width:768px){
+ .modebar .tabs{flex:1 1 auto;min-width:0;justify-content:flex-start;gap:0;padding:0;overflow:visible}
+ .modebar .tabs>button[data-m=all]{position:relative;z-index:2;flex:0 0 auto;min-width:max-content;margin:0;padding:12px 14px 10px 12px;background:#000}
+ .modebar .tabs-scroll{display:flex;align-items:stretch;justify-content:flex-start;flex:1 1 auto;min-width:0;gap:16px;padding:0 12px 0 14px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;-ms-overflow-style:none;touch-action:pan-x pan-y;scroll-padding-inline:14px}
+ .modebar .tabs-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+ .modebar .tabs-scroll button{flex:0 0 auto;min-width:max-content;padding:12px 2px 10px}
+ .modebar .tabs-scroll.is-more-right{-webkit-mask-image:linear-gradient(to right,#000 0%,#000 calc(100% - 44px),rgba(0,0,0,0) 100%);mask-image:linear-gradient(to right,#000 0%,#000 calc(100% - 44px),rgba(0,0,0,0) 100%)}
+ .modebar .tabs-scroll.is-more-left{-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,#000 30px,#000 100%);mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,#000 30px,#000 100%)}
+ .modebar .tabs-scroll.is-more-left.is-more-right{-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,#000 30px,#000 calc(100% - 44px),rgba(0,0,0,0) 100%);mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,#000 30px,#000 calc(100% - 44px),rgba(0,0,0,0) 100%)}
+}
+/* BB-97: subtle lane section label at the start of each section in the All feed */
+.feed .feed-lane{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:6px 0 -4px;font-family:var(--font-body);font-weight:600;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--lane-c,#8a8a90)}
+.feed .feed-lane::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--lane-c,#8a8a90)}
+.feed .feed-lane::after{content:"";flex:1 1 auto;height:1px;background:linear-gradient(to right,var(--lane-c,#8a8a90),transparent);opacity:.35}
+.feed .feed-lane:first-child{margin-top:0}
+.feed .feed-lane[data-lane=daily]{--lane-c:#2f7bff}
+.feed .feed-lane[data-lane="4x4"]{--lane-c:#1ea34a}
+.feed .feed-lane[data-lane=performance]{--lane-c:#e5242b}
+.feed .feed-lane[data-lane=prestige]{--lane-c:#a78bfa}
+.feed .feed-lane[data-lane=supercar]{--lane-c:#d9a441}
+.feed .feed-lane[data-lane=bikes]{--lane-c:#14d4c8}
