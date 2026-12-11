@@ -811,6 +811,20 @@ const Auth = {
     }
     return out;
   },
+  async changeUnverifiedEmail(newEmail) {
+    const clean = String(newEmail || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return { ok: false, error: 'Enter a valid email address.' };
+    const out = await this.callVerifyFunction('change-unverified-email', { email: clean });
+    if (out.ok) {
+      try {
+        const { data } = await sb.auth.refreshSession();
+        if (data && data.session && data.session.user) this.user = data.session.user;
+      } catch (e) {}
+      if (this.user && String(this.user.email || '').toLowerCase() !== clean) this.user = Object.assign({}, this.user, { email: clean });
+      if (!out.email) out.email = clean;
+    }
+    return out;
+  },
   async forgot(email) {
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
     if (error) throw new Error(authMessage(error));
