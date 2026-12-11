@@ -1291,6 +1291,7 @@ async function runTop(id){await Auth.ready;if(!Auth.user){setAuthNext('top/'+id)
 async function openBillingPortal(){const {data,error}=await sb.functions.invoke('create-portal',{body:{origin:location.origin}});if(error||!data||!data.url){toast((data&&data.error)||'Billing portal is not ready yet.','error');return}location.assign(data.url)}
 document.addEventListener('click',e=>{const portal=e.target.closest('#member-portal');if(portal){e.preventDefault();openBillingPortal()}});
 const PARTNERS = [
+  {name:'Play Performance', description:'Own your dream ride', location:'Australia Wide', logo:'assets/partners/play-performance.webp?v=1', url:'https://playperformance.com'},
   {name:'Pro Wires Auto & Marine', nameHtml:'Pro Wires<br>Auto&nbsp;&amp;&nbsp;Marine', description:'Auto Electrics', location:'Gold Coast, QLD', logo:'assets/partners/pro-wires.webp'},
   {name:"Baba's Milk", description:'Delicious, Every Sip!', location:'Sydney, NSW', logo:'assets/partners/babasmilk.webp?v=1', url:'https://babasmilk.com'},
   {name:"Kay's Fab & Tuning", description:'Mobile Fabrication & Diesel Remapping', location:'Gold Coast, QLD', logo:'assets/partners/kays.webp?v=2', url:'https://www.mobiledieseltuning.com.au'},
@@ -1320,7 +1321,6 @@ const PARTNERS = [
   {name:'Lil Skidz', description:'Motorsport Play Mats', location:'', logo:'assets/partners/lil-skidz.webp?v=2', url:'https://www.instagram.com/lilskidz_'},
   {name:'GC Cars', description:'Commodore Specialists', location:'Nerang, QLD', logo:'assets/partners/gc-cars.webp?v=2', url:'https://www.commodoreconversions.com'},
   {name:'A Grade Towing & Auto', description:'Tilt Tray Towing', location:'South East, QLD', logo:'assets/partners/agrade-towing.webp?v=1'},
-  {name:'Play Performance', description:'Own your dream ride', location:'Australia Wide', logo:'assets/partners/play-performance.webp?v=1', url:'https://playperformance.com'},
   {name:'Aus Auto Haus', description:'Daily drivers, performance cars and supercars.', location:'Gold Coast, QLD', logo:'assets/partners/aus-auto-haus.webp?v=1', url:'https://www.instagram.com/ausautohaus'},
   {name:'SPR Performance', description:'Subaru Parts & Repairs', location:'Southport, QLD', logo:'assets/partners/spr-performance.webp?v=1', url:'https://www.instagram.com/spr.performance/'}
 ];
