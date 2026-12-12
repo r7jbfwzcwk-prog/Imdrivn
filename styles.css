@@ -4017,3 +4017,20 @@ body.lane-on[data-mode=prestige]{--acc:#a78bfa;--acc-dim:rgba(167,139,250,.6);--
 .feed .feed-lane[data-lane=prestige]{--lane-c:#a78bfa}
 .feed .feed-lane[data-lane=supercar]{--lane-c:#d9a441}
 .feed .feed-lane[data-lane=bikes]{--lane-c:#14d4c8}
+
+/* BB-105: swipeable feed card photos, mobile only (max-width 768px). Tablet and desktop keep the single cover. */
+.post .card-swipe{display:block}
+.post .card-swipe-track{display:block}
+.post .card-swipe-slide{display:block}
+.post .card-swipe-slide ~ .card-swipe-slide{display:none}
+.post .card-swipe-dots{display:none}
+@media (max-width:768px){
+.post .card-swipe{position:relative;display:block}
+.post .card-swipe-track{display:flex;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none}
+.post .card-swipe-track::-webkit-scrollbar{display:none}
+.post .card-swipe-slide,.post .card-swipe-slide ~ .card-swipe-slide{display:block;flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.post .card-swipe-slide img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:#111;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.post .card-swipe-dots{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:5px;padding:4px 7px;border-radius:999px;background:rgba(0,0,0,.42);pointer-events:none}
+.post .card-swipe-dots i{display:block;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.55);transition:background .15s,width .15s}
+.post .card-swipe-dots i.on{width:6px;height:6px;background:#d9a441}
+}
