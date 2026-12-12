@@ -1346,9 +1346,9 @@ function listingCondition(listing) {
   if (SUPERCAR_ONLY_CONDITIONS.includes(value)) return value;
   return LISTING_CONDITIONS.includes(value) ? value : '';
 }
-function listingSelect() {
+function listingSelect(slim) {
   const who = 'username,member_verified,og_number' + (Presence.column ? ',last_seen_at' : '');
-  return 'id,user_id,mode,make,model,year,kms,price,suburb,state,postcode,lat,lng,heading,description,engine,cylinders,turbo,supercharged,induction,transmission,condition,rego,vin,photos,status,created_at,bumped_at,sort_at,top_until,top_at,profiles!listings_user_id_fkey(' + who + '),likes(count),saves(count)';
+  return 'id,user_id,mode,make,model,year,kms,price,suburb,state,postcode,lat,lng,heading,' + (slim ? '' : 'description,') + 'engine,cylinders,turbo,supercharged,induction,transmission,condition,rego,vin,photos,status,created_at,bumped_at,sort_at,top_until,top_at,profiles!listings_user_id_fkey(' + who + '),likes(count),saves(count)';
 }
 
 function countOf(rel) {
@@ -1374,7 +1374,7 @@ function whenLabel(iso) {
   if (h < 24) return h + 'h ago';
   return Math.round(h / 24) + 'd ago';
 }
-function mapListing(row) {
+function mapListing(row, slim) {
   const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
   const mode = row.mode;
   return {
@@ -1417,7 +1417,8 @@ function mapListing(row) {
     bumped_at: row.bumped_at || null,
     sort_at: row.sort_at || row.created_at,
     top_until: row.top_until || null,
-    top_at: row.top_at || null
+    top_at: row.top_at || null,
+    _slim: slim === true
   };
 }
 function sortTops(rows) {
@@ -1714,7 +1715,7 @@ async function dataUrlToBlob(url) {
 }
 /* Card covers: one small sharp WebP per ad, stored next to the first photo as <uid>/<uuid>-cover.webp.
    No database column: the cover path is derived from the photo path. Cards fall back to the full photo if a cover is missing. */
-const COVER_W = 1400;
+const COVER_W = 720;
 function coverPath(path) {
   const m = /^([^/]+\/[^/]+)\.(?:jpe?g|png|webp|heic)$/i.exec(String(path || ''));
   return m ? m[1] + '-cover.webp' : '';
@@ -1831,18 +1832,18 @@ async function listingPoint(listing) {
 const ListingStore = {
   cache: new Map(),
   remember(rows) { rows.forEach(l => this.cache.set(l.id, l)); return rows; },
-  async page({ mode, from, to, saved, filters, sort }) {
+  async page({ mode, from, to, saved, filters, sort, slim }) {
     if (!sb) return [];
     await Auth.ready;
     await Presence.ready;
     if (saved) return this.pageSaved({ from, to, filters });
-    let q = sb.from('listings').select(listingSelect()).eq('status', 'active');
+    let q = sb.from('listings').select(listingSelect(slim)).eq('status', 'active');
     if (mode && mode !== 'all') q = q.eq('mode', mode);
     q = applyListingFilters(q, filters);
     q = applyListingSort(q, sort);
     const { data, error } = await q.range(from, to);
     if (error) throw new Error(dbMessage(error));
-    return this.remember((data || []).map(mapListing));
+    return this.remember((data || []).map(row => mapListing(row, slim)));
   },
   async pageSaved({ from, to, filters }) {
     if (!Auth.user) return [];
@@ -1873,20 +1874,20 @@ const ListingStore = {
     }
     return rows;
   },
-  async tops({ mode, filters }) {
+  async tops({ mode, filters, slim }) {
     if (!sb) return [];
     await Auth.ready;
     await Presence.ready;
-    let q = sb.from('listings').select(listingSelect()).eq('status', 'active').gt('top_until', new Date().toISOString());
+    let q = sb.from('listings').select(listingSelect(slim)).eq('status', 'active').gt('top_until', new Date().toISOString());
     if (mode && mode !== 'all') q = q.eq('mode', mode);
     q = applyListingFilters(q, filters);
     q = q.order('top_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).limit(100);
     const { data, error } = await q;
     if (error) throw new Error(dbMessage(error));
-    return this.remember(sortTops((data || []).map(mapListing)));
+    return this.remember(sortTops((data || []).map(row => mapListing(row, slim))));
   },
   async get(id, fresh) {
-    if (!fresh && this.cache.has(id)) return this.cache.get(id);
+    if (!fresh && this.cache.has(id) && !this.cache.get(id)._slim) return this.cache.get(id);
     if (!sb || !/^[0-9a-f-]{36}$/i.test(id)) return null;
     await Auth.ready;
     await Presence.ready;
