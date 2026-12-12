@@ -206,6 +206,16 @@ h1,h2,h3,.wide{font-family:var(--font-head);font-style:italic;text-transform:upp
   body.is-home .feat{min-width:0}
   body.is-home .feat h3,body.is-home .feat p{max-width:100%;white-space:normal;overflow:visible}
 }
+/* iPad home only (769px to 1199px, touch; JS adds html.pad-lock): the home height and the buy and sell box sizes are decided once per load, not by live viewport height, so a pull-down or toolbar change cannot stretch the hero or the boxes. Desktop and phone are untouched. */
+@media(min-width:769px) and (max-width:1199px){
+ html.pad-lock body.is-home .landing{min-height:calc(var(--pad-vis-h,100dvh) - 145px)}
+ html.pad-lock body.is-home .home-paths .path{padding-bottom:var(--s-7)}
+ html.pad-lock body.is-home .home-paths .path .btn{margin-top:var(--s-4)}
+ html.pad-lock.pad-h820 body.is-home .home-paths .path{padding-bottom:28px}
+ html.pad-lock.pad-h820 body.is-home .home-paths .path .btn{margin-top:12px}
+ html.pad-lock.pad-h760 body.is-home .home-paths .path{padding-bottom:16px}
+ html.pad-lock.pad-h760 body.is-home .home-paths .path .btn{margin-top:6px}
+}
 .path .wide,.path .tag,.path .muted{text-shadow:0 1px 8px rgba(0,0,0,.8)}
 .path .ico{filter:drop-shadow(0 2px 6px rgba(0,0,0,.75))}
 .path .btn{text-shadow:0 1px 6px rgba(0,0,0,.85)}
