@@ -1177,14 +1177,14 @@ body.is-home #fresh.home-rail>.post{flex:0 0 var(--fw);width:var(--fw);min-width
 .add-photos-banner .add-photos-label{flex:none;color:#d9a441;font-family:var(--font-head);font-style:italic;font-weight:400;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;line-height:1}
 .add-photos-banner .add-photos-note{color:#9a9aa2;font-size:.72rem;line-height:1.3}
 .shot{position:relative;display:block;container-type:inline-size}
-.wm{position:absolute;right:8px;bottom:8px;z-index:2;width:auto;max-width:none;min-width:0;margin:0;padding:0;border:0;background:transparent;color:#fff;font-family:var(--font-body);font-style:normal;font-weight:600;font-size:11px;font-size:2.55cqw;letter-spacing:.06em;line-height:1;text-transform:uppercase;text-decoration:none;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.75);pointer-events:none;opacity:.66}
+.wm{position:absolute;right:8px;bottom:8px;z-index:2;width:auto;max-width:none;min-width:0;margin:0;padding:0;border:0;background:transparent;color:#fff;font-family:var(--font-body);font-style:normal;font-weight:600;font-size:11px;font-size:2.55cqw;letter-spacing:.06em;line-height:1;text-transform:uppercase;text-decoration:none;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.75);pointer-events:none;opacity:.44}
 .thumbs button.shot{overflow:hidden}
 .thumbs .wm{display:none}/* BB-102: no watermark on ad gallery thumbnails; main slot and feed keep it */
 /* BB-102: thumbnails are 3:2 frames filled edge to edge (no 48px min-height letterbox) */
 .thumbs button{min-height:0;aspect-ratio:3/2}.thumbs img{height:100%;display:block}
 /* BB-102: mobile only, 4 thumbnails across with the 5th peeking, swipe strip */
 @media (max-width:768px){.gal .thumbs{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y;scroll-snap-type:x proximity;scroll-padding-left:0}.gal .thumbs::-webkit-scrollbar{display:none}.gal .thumbs button{flex:0 0 calc((100% - 24px - 28px) / 4);scroll-snap-align:start}.gal .thumbs.can-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}}
-.inbox-photo .wm,.thread-pin .wm{right:3px;bottom:2px;font-size:6px;font-size:clamp(5px,11cqw,8px);letter-spacing:.04em;opacity:.7}
+.inbox-photo .wm,.thread-pin .wm{right:3px;bottom:2px;font-size:6px;font-size:clamp(5px,11cqw,8px);letter-spacing:.04em;opacity:.44}
 .inbox-photo.shot{width:64px;flex:none}
 .thread-pin > a.shot{flex:none;width:84px}
 .shot-main{border-radius:var(--r-md);overflow:hidden}
@@ -3992,14 +3992,19 @@ body.lane-on[data-mode=prestige]{--acc:#a78bfa;--acc-dim:rgba(167,139,250,.6);--
  .modebar .tabs-scroll.is-more-left{-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,#000 30px,#000 100%);mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,#000 30px,#000 100%)}
  .modebar .tabs-scroll.is-more-left.is-more-right{-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,#000 30px,#000 calc(100% - 44px),rgba(0,0,0,0) 100%);mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,#000 30px,#000 calc(100% - 44px),rgba(0,0,0,0) 100%)}
 }
-/* BB-99 MOBILE ONLY (<=768px): subtle right-arrow cue on the right fade edge of the scrolling lane strip. Hidden above 768px, so desktop (1200+) and tablet (769-1199) are untouched. */
-.tabs-more{display:none}
+/* BB-99 / BB-103 MOBILE ONLY (<=768px): gold chevrons on the fade edges of the scrolling lane strip. Hidden above 768px, so desktop (1200+) and tablet (769-1199) are untouched. The arrows live inside .tabs-rail, so ALL stays pinned and uncovered. */
+.tabs-rail{display:contents}
+.tabs-more,.tabs-prev{display:none}
 @media(max-width:768px){
  .modebar .tabs{position:relative}
- .modebar .tabs-more{position:absolute;z-index:3;top:0;bottom:1px;right:0;display:flex;align-items:center;justify-content:flex-end;width:34px;margin:0;padding:0 5px 0 0;border:0;background:linear-gradient(to right,rgba(0,0,0,0) 0%,rgba(0,0,0,.85) 45%,#000 100%);color:#d9a441;opacity:0;visibility:hidden;pointer-events:none;cursor:pointer;transition:opacity .22s ease,visibility 0s linear .22s;-webkit-tap-highlight-color:transparent}
- .modebar .tabs-more svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(217,164,65,.35))}
- .modebar .tabs-more.is-show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .22s ease,visibility 0s linear 0s}
+ .modebar .tabs-rail{position:relative;display:flex;flex:1 1 auto;min-width:0;align-items:stretch}
+ .modebar .tabs-more,.modebar .tabs-prev{position:absolute;z-index:3;top:0;bottom:1px;display:flex;align-items:center;width:34px;margin:0;border:0;color:#d9a441;opacity:0;visibility:hidden;pointer-events:none;cursor:pointer;transition:opacity .22s ease,visibility 0s linear .22s;-webkit-tap-highlight-color:transparent}
+ .modebar .tabs-more{right:0;justify-content:flex-end;padding:0 5px 0 0;background:linear-gradient(to right,rgba(0,0,0,0) 0%,rgba(0,0,0,.85) 45%,#000 100%)}
+ .modebar .tabs-prev{left:0;justify-content:flex-start;padding:0 0 0 5px;background:linear-gradient(to left,rgba(0,0,0,0) 0%,rgba(0,0,0,.85) 45%,#000 100%)}
+ .modebar .tabs-more svg,.modebar .tabs-prev svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(217,164,65,.35))}
+ .modebar .tabs-more.is-show,.modebar .tabs-prev.is-show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .22s ease,visibility 0s linear 0s}
  .modebar .tabs-more:active svg{transform:translateX(1px)}
+ .modebar .tabs-prev:active svg{transform:translateX(-1px)}
 }
 /* BB-97: subtle lane section label at the start of each section in the All feed */
 .feed .feed-lane{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:6px 0 -4px;font-family:var(--font-body);font-weight:600;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--lane-c,#8a8a90)}
