@@ -346,7 +346,7 @@ const Presence = {
   ONLINE_MS: 120000,
   BEAT_MS: 60000,
   NUDGE_MS: 30000,
-  column: false,
+  column: null,
   timer: 0,
   lastNudge: 0,
   selfSeen: '',
@@ -415,10 +415,10 @@ function detectOwnExtras() {
 }
 try { if (Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k))) detectOwnExtras(); } catch (e) {}
 function ownProfileCols() {
-  return 'id,username,display_name,avatar_url,created_at,og_number,is_admin,member_verified,membership_status,current_period_end,stripe_customer_id,stripe_subscription_id' + (Presence.column ? ',last_seen_at' : '') + ownExtraCols;
+  return 'id,username,display_name,avatar_url,created_at,og_number,is_admin,member_verified,membership_status,current_period_end,stripe_customer_id,stripe_subscription_id' + (Presence.column !== false ? ',last_seen_at' : '') + ownExtraCols;
 }
 function publicProfileCols() {
-  return 'username,member_verified,og_number' + (Presence.column ? ',last_seen_at' : '');
+  return 'username,member_verified,og_number' + (Presence.column !== false ? ',last_seen_at' : '');
 }
 const Suburbs = {
   rows: null,
@@ -1347,7 +1347,7 @@ function listingCondition(listing) {
   return LISTING_CONDITIONS.includes(value) ? value : '';
 }
 function listingSelect(slim) {
-  const who = 'username,member_verified,og_number' + (Presence.column ? ',last_seen_at' : '');
+  const who = 'username,member_verified,og_number' + (Presence.column !== false ? ',last_seen_at' : '');
   return 'id,user_id,mode,make,model,year,kms,price,suburb,state,postcode,lat,lng,heading,' + (slim ? '' : 'description,') + 'engine,cylinders,turbo,supercharged,induction,transmission,condition,rego,vin,photos,status,created_at,bumped_at,sort_at,top_until,top_at,profiles!listings_user_id_fkey(' + who + '),likes(count),saves(count)';
 }
 
@@ -1829,19 +1829,135 @@ async function listingPoint(listing) {
   try { await Suburbs.ready(); } catch (e) { return null; }
   return Suburbs.coordsFor(listing);
 }
+/* Public listing reads no longer wait for the presence probe. If the probe later says profiles.last_seen_at is missing, retry once without it. */
+async function presenceRetry(run) {
+  let res = await run();
+  if (res && res.error && Presence.column !== false) {
+    const had = await Presence.ready.catch(() => false);
+    if (!had) res = await run();
+  }
+  return res;
+}
+
+/* Home cards: Cloudflare edge JSON (/api/home-listings) with a direct Supabase fallback, plus a 24 hour localStorage copy for instant repeat visits. */
+const HomeFeed = {
+  KEY: 'imdrivn_home_cache_v1',
+  MAX_AGE: 864e5,
+  LATEST: 24,
+  edgeUrl(mode) {
+    let base = '';
+    try { base = window.IMDRIVN_HOME_API || ''; } catch (e) {}
+    if (!base && /(^|\.)imdrivn\.com\.au$/i.test(location.hostname)) base = '/api/home-listings';
+    if (!base) return '';
+    return base + (mode && mode !== 'all' ? '?mode=' + encodeURIComponent(mode) : '');
+  },
+  key(mode) { return BUY_MODE_KEYS.includes(mode) ? mode : 'all'; },
+  readAll() {
+    try {
+      const all = JSON.parse(localStorage.getItem(this.KEY) || '{}');
+      return all && typeof all === 'object' && !Array.isArray(all) ? all : {};
+    } catch (e) { return {}; }
+  },
+  sig(raw) {
+    const pick = r => [r.id, r.price, r.status, r.sort_at, r.bumped_at, r.top_until, r.top_at, r.heading, r.kms, (r.photos || [])[0] || '', countOf(r.likes)];
+    return JSON.stringify([(raw.tops || []).map(pick), (raw.latest || []).map(pick)]);
+  },
+  cached(mode) {
+    const k = this.key(mode);
+    const e = this.readAll()[k];
+    if (!e || !Array.isArray(e.tops) || !Array.isArray(e.latest) || !(Date.now() - (+e.ts || 0) < this.MAX_AGE)) return null;
+    return { raw: e, sig: this.sig(e), ts: +e.ts };
+  },
+  save(mode, raw) {
+    const k = this.key(mode);
+    const all = this.readAll();
+    all[k] = { tops: raw.tops, latest: raw.latest, ts: Date.now() };
+    const keys = Object.keys(all).sort((a, b) => (+all[b].ts || 0) - (+all[a].ts || 0));
+    keys.slice(3).forEach(x => { delete all[x]; });
+    try { localStorage.setItem(this.KEY, JSON.stringify(all)); } catch (e) { try { localStorage.removeItem(this.KEY); } catch (err) {} }
+  },
+  early: null,
+  kick() {
+    try {
+      const hash = location.hash || '';
+      if (hash && hash !== '#/' && hash !== '#') return;
+      const wide = !matchMedia('(max-width:768px)').matches;
+      const buy = localStorage.getItem('imdrivn_buy');
+      const mode = wide && BUY_MODE_KEYS.includes(buy) ? buy : 'all';
+      const url = this.edgeUrl(mode);
+      if (!url || typeof fetch !== 'function') return;
+      this.early = { url, at: Date.now(), task: fetch(url, { credentials: 'omit' }).then(res => res.ok ? res.json() : null).catch(() => null) };
+    } catch (e) { this.early = null; }
+  },
+  async fromEdge(mode) {
+    const url = this.edgeUrl(mode);
+    if (!url || typeof fetch !== 'function') return null;
+    const early = this.early;
+    if (early && early.url === url && Date.now() - early.at < 15000) {
+      this.early = null;
+      const d = await early.task;
+      if (d && Array.isArray(d.tops) && Array.isArray(d.latest)) return { tops: d.tops, latest: d.latest };
+      return null;
+    }
+    try {
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 4000) : 0;
+      const res = await fetch(url, { credentials: 'omit', signal: ctl ? ctl.signal : undefined });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      const d = await res.json();
+      if (!d || !Array.isArray(d.tops) || !Array.isArray(d.latest)) return null;
+      return { tops: d.tops, latest: d.latest };
+    } catch (e) { return null; }
+  },
+  async fromSupabase(mode) {
+    if (!sb) return null;
+    const k = this.key(mode);
+    const top = () => {
+      let q = sb.from('listings').select(listingSelect(true)).eq('status', 'active').gt('top_until', new Date().toISOString());
+      if (k !== 'all') q = q.eq('mode', k);
+      return q.order('top_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).limit(100);
+    };
+    const latest = () => {
+      let q = sb.from('listings').select(listingSelect(true)).eq('status', 'active');
+      if (k !== 'all') q = q.eq('mode', k);
+      return applyListingSort(q, 'new').range(0, this.LATEST - 1);
+    };
+    const [a, b] = await Promise.all([presenceRetry(top), presenceRetry(latest)]);
+    if (a.error || b.error) return null;
+    return { tops: a.data || [], latest: b.data || [] };
+  },
+  async fresh(mode) {
+    const raw = (await this.fromEdge(mode)) || (await this.fromSupabase(mode).catch(() => null));
+    if (!raw) return null;
+    this.save(mode, raw);
+    return { raw, sig: this.sig(raw) };
+  },
+  map(raw) {
+    return {
+      tops: ListingStore.remember(sortTops((raw.tops || []).map(row => mapListing(row, true)))),
+      latest: ListingStore.remember((raw.latest || []).map(row => mapListing(row, true)))
+    };
+  }
+};
+const BUY_MODE_KEYS = ['all', 'daily', '4x4', 'performance', 'prestige', 'supercar', 'bikes'];
+HomeFeed.kick();
+
 const ListingStore = {
   cache: new Map(),
   remember(rows) { rows.forEach(l => this.cache.set(l.id, l)); return rows; },
   async page({ mode, from, to, saved, filters, sort, slim }) {
     if (!sb) return [];
     await Auth.ready;
-    await Presence.ready;
-    if (saved) return this.pageSaved({ from, to, filters });
-    let q = sb.from('listings').select(listingSelect(slim)).eq('status', 'active');
-    if (mode && mode !== 'all') q = q.eq('mode', mode);
-    q = applyListingFilters(q, filters);
-    q = applyListingSort(q, sort);
-    const { data, error } = await q.range(from, to);
+    if (saved) { await Presence.ready; return this.pageSaved({ from, to, filters }); }
+    const run = () => {
+      let q = sb.from('listings').select(listingSelect(slim)).eq('status', 'active');
+      if (mode && mode !== 'all') q = q.eq('mode', mode);
+      q = applyListingFilters(q, filters);
+      q = applyListingSort(q, sort);
+      return q.range(from, to);
+    };
+    const { data, error } = await presenceRetry(run);
     if (error) throw new Error(dbMessage(error));
     return this.remember((data || []).map(row => mapListing(row, slim)));
   },
@@ -1877,12 +1993,13 @@ const ListingStore = {
   async tops({ mode, filters, slim }) {
     if (!sb) return [];
     await Auth.ready;
-    await Presence.ready;
-    let q = sb.from('listings').select(listingSelect(slim)).eq('status', 'active').gt('top_until', new Date().toISOString());
-    if (mode && mode !== 'all') q = q.eq('mode', mode);
-    q = applyListingFilters(q, filters);
-    q = q.order('top_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).limit(100);
-    const { data, error } = await q;
+    const run = () => {
+      let q = sb.from('listings').select(listingSelect(slim)).eq('status', 'active').gt('top_until', new Date().toISOString());
+      if (mode && mode !== 'all') q = q.eq('mode', mode);
+      q = applyListingFilters(q, filters);
+      return q.order('top_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).limit(100);
+    };
+    const { data, error } = await presenceRetry(run);
     if (error) throw new Error(dbMessage(error));
     return this.remember(sortTops((data || []).map(row => mapListing(row, slim))));
   },
@@ -1890,8 +2007,7 @@ const ListingStore = {
     if (!fresh && this.cache.has(id) && !this.cache.get(id)._slim) return this.cache.get(id);
     if (!sb || !/^[0-9a-f-]{36}$/i.test(id)) return null;
     await Auth.ready;
-    await Presence.ready;
-    const { data, error } = await sb.from('listings').select(listingSelect()).eq('id', id).maybeSingle();
+    const { data, error } = await presenceRetry(() => sb.from('listings').select(listingSelect()).eq('id', id).maybeSingle());
     if (error || !data) return null;
     return this.remember([mapListing(data)])[0];
   },
@@ -2362,7 +2478,7 @@ const Garage = {
     if (!Auth.handleOk(name)) return null;
     const pattern = name.replace(/[\\%_]/g, ch => '\\' + ch);
     await Presence.ready;
-    const cols = 'id,username,created_at,avatar_url,og_number,member_verified' + (Presence.column ? ',last_seen_at' : '');
+    const cols = 'id,username,created_at,avatar_url,og_number,member_verified' + (Presence.column !== false ? ',last_seen_at' : '');
     const { data, error } = await sb.from('profiles').select(cols).ilike('username', pattern).limit(5);
     if (error) throw new Error(garageErr(error));
     return (data || []).find(row => String(row.username || '').toLowerCase() === name) || null;

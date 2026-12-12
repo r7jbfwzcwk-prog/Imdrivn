@@ -91,18 +91,18 @@ document.querySelectorAll('#og-cta,#og-cta-m,#og-cta-desk').forEach(og=>{og.oncl
 fitOgCta();requestAnimationFrame(()=>requestAnimationFrame(()=>{setHomeVisH(true);homeVisResample();pinBnav();placeOgMark();placeOgDesk();if(token!==homeToken||!document.body.classList.contains('is-home'))return;armHomeBattle(token)}));
 const wide=!matchMedia('(max-width:768px)').matches;
 homeLayoutWide=wide;
-let pins=[],rows=[];try{pins=await ListingStore.tops(wide?{mode:BUY,slim:true}:{slim:true})}catch(e){pins=[]}
-const cover=!wide&&pins.filter(isTopAd).length>=12;
-const end=11+Math.min(pins.length,12);
-if(!cover){try{rows=await ListingStore.page(wide?{mode:BUY,from:0,to:11,slim:true}:{mode:'all',from:0,to:end,sort:'new',slim:true})}catch(e){rows=[]}}
+const hmode=wide?BUY:'all';
+const paintHome=raw=>{if(token!==homeToken||!$('#fresh'))return null;const data=HomeFeed.map(raw||{});const pins=data.tops;const cover=!wide&&pins.filter(isTopAd).length>=12;const end=11+Math.min(pins.length,12);const rows=cover?[]:(wide?data.latest.slice(0,12):data.latest.slice(0,end+1));const picked=wide?previewWithTops(pins,rows,10):homeRailAds(pins,rows,10);drawHomeRail(picked,wide);return picked};
+const held=HomeFeed.cached(hmode);
+let shown=held?paintHome(held.raw):null,shownSig=held?held.sig:'';
+let next=null;try{next=await HomeFeed.fresh(hmode)}catch(e){next=null}
 if(token!==homeToken||!$('#fresh'))return;
-const limit=10;
-const picked=wide?previewWithTops(pins,rows,limit):homeRailAds(pins,rows,limit);
-const fresh=picked;
-const box=$('#fresh');
-box.classList.add('home-rail');box.classList.toggle('home-rail-one',fresh.length<2);
+if(next&&(!shown||next.sig!==shownSig)){shown=paintHome(next.raw);shownSig=next.sig}
+else if(!next&&!shown)shown=paintHome(null);
+Auth.ready.then(()=>{if(token!==homeToken||!shown||!Auth.user||!$('#fresh'))return;let changed=false;shown.forEach(l=>{if(!l||l.demo)return;const lk=Auth.likes.has(l.id),sv=Auth.saves.has(l.id);if(!!l.liked!==lk||!!l.saved!==sv){l.liked=lk;l.saved=sv;changed=true}});if(changed)drawHomeRail(shown,wide,true)}).catch(()=>{});}
+function drawHomeRail(fresh,wide,keep){const box=$('#fresh');if(!box)return;const left=keep?box.scrollLeft:0;box.classList.add('home-rail');box.classList.toggle('home-rail-one',fresh.length<2);
 box.innerHTML=(fresh.map(l=>post(l,false,true)).join('')||'<p class="muted">Nothing in this mode yet.</p>')+(fresh.length?freshBuyinTile():'');
-wireHomeRail(box,wide);warmHomeDetail(box);}
+wireHomeRail(box,wide);warmHomeDetail(box);if(keep&&left)box.scrollLeft=left;try{window.dispatchEvent(new Event('imdrivn:homecards'))}catch(e){}}
 function freshBuyinTile(){return '<a class="post fresh-buyin-tile" href="#/buyin" aria-label="IM BUYIN, browse cars available now on IM DRIVN"><span class="fbt-media"><span class="fbt-tag">IM BUYIN</span><span class="fbt-body"><img class="fbt-logo" src="img/logo.svg" alt="IM DRIVN"><span class="fbt-line" aria-hidden="true"></span><span class="fbt-copy">See every car for sale</span></span></span><span class="b fbt-info"><span class="fbt-btn">Browse cars <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></span></a>'}
 let homeLayoutWide=null;
 function ogDeskMark(){return `<a class="og-cta-desk" id="og-cta-desk" href="#/join/up" aria-label="Get your OG Badge"><span class="og-desk-words"><span>Get your</span> <span class="gold">OG Badge</span></span><svg class="og-desk-arrow" aria-hidden="true"><path class="shaft"/><path class="head"/></svg><span class="og-desk-seal"><svg class="og-desk-ring" viewBox="0 0 240 230" aria-hidden="true"><defs><path id="ogd-top" d="M 21 115 A 99 99 0 0 1 219 115"/><path id="ogd-bot" d="M 13 115 A 107 107 0 0 0 227 115"/><filter id="og-life-shadow-d" filterUnits="userSpaceOnUse" x="-50" y="-50" width="340" height="340" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="0.75" flood-color="#000" flood-opacity="1"/><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#000" flood-opacity="1"/><feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#000" flood-opacity="0.95"/></filter></defs><text class="og-desk-top" filter="url(#og-life-shadow-d)"><textPath href="#ogd-top" xlink:href="#ogd-top" startOffset="50%" text-anchor="middle">FIRST 100 MEMBERS</textPath></text><text class="og-desk-bot" filter="url(#og-life-shadow-d)"><textPath href="#ogd-bot" xlink:href="#ogd-bot" startOffset="50%" text-anchor="middle">OG BADGE FOR LIFE !!</textPath></text></svg>${ogBadge('desk')}</span></a>`}
@@ -251,7 +251,7 @@ function placeSearchPanel(panel){if(!panel)return;const vv=window.visualViewport
 function focusSearch(panel){if(!panel)return;if(window.innerWidth>768){const field=panel.querySelector('input[name=q]');if(field)field.focus();return}if(inputModality==='keyboard'){panel.setAttribute('tabindex','-1');panel.focus({preventScroll:true})}}
 function clearSearchPlace(panel){if(!panel)return;['position','left','right','top','bottom','zIndex','maxHeight','margin'].forEach(k=>{panel.style[k]=''})}
 function syncSearchLayout(){const mobile=window.innerWidth<=768;const buy=$('#spanel'),forum=$('#fspanel');const buyOpen=!!(buy&&!buy.hidden);document.body.classList.toggle('search-open',mobile&&buyOpen);if(buy){if(!(mobile&&buyOpen))clearSearchPlace(buy);else placeSearchPanel(buy)}if(forum)clearSearchPlace(forum)}
-function setSearchOpen(open){ensureBuySearch();const panel=$('#spanel');if(!panel)return;const inside=panel.contains(document.activeElement);panel.hidden=!open;document.querySelectorAll('#sbtn,#feedsearch').forEach(b=>{b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label','Search')});syncSearchLayout();if(open)focusSearch(panel);else if(inside){const back=searchCloser();if(back)back.focus()}}
+function setSearchOpen(open){ensureBuySearch();if(open)ensureSearchCatalog();const panel=$('#spanel');if(!panel)return;const inside=panel.contains(document.activeElement);panel.hidden=!open;document.querySelectorAll('#sbtn,#feedsearch').forEach(b=>{b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label','Search')});syncSearchLayout();if(open)focusSearch(panel);else if(inside){const back=searchCloser();if(back)back.focus()}}
 function bindKeywordClear(btn){if(!btn)return;const field=btn.parentElement&&btn.parentElement.querySelector('input');if(!field)return;btn.onclick=()=>{field.value='';if(window.innerWidth>768)field.focus()}}
 document.querySelectorAll('.kw-x').forEach(bindKeywordClear);ensureBuySearch();ensureForumSearch();addEventListener('resize',syncSearchLayout);if(window.visualViewport){visualViewport.addEventListener('resize',syncSearchLayout);visualViewport.addEventListener('scroll',syncSearchLayout)}
 const qsBack=$('#qsback');if(qsBack)qsBack.onclick=()=>setSearchOpen(false);const qsHide=$('#qshide');if(qsHide)qsHide.onclick=()=>setSearchOpen(false);const fsHide=$('#fshide');if(fsHide)fsHide.onclick=()=>fsClose();
@@ -417,7 +417,10 @@ syncSortUi();
 $('#qs [name=make]').addEventListener('change',()=>fillSearchModels($('#qs [name=make]').value,''));
 $('#qs').onsubmit=e=>{e.preventDefault();readSearch(e.target);setSearchOpen(false);feedSnap=null;feedReturn=false;const next=buyHash();location.hash===next?route():location.hash=next};
 $('#qs').onreset=()=>{F=blankSearch();setTimeout(()=>{paintSearch();feedSnap=null;feedReturn=false;const next=buyHash();location.hash===next?route():location.hash=next})};
-loadSearchCatalog();
+/* The make/model catalog (static list plus up to 1,000 live make/model rows) loads after the home cards paint, or as soon as someone heads for Buy or search. */
+let searchCatalogTask=null;
+function ensureSearchCatalog(){if(!searchCatalogTask)searchCatalogTask=loadSearchCatalog().catch(()=>{searchCatalogTask=null});return searchCatalogTask}
+(function deferSearchCatalog(){const go=()=>{ensureSearchCatalog()};const hash=location.hash||'';if(hash&&hash!=='#/'&&hash!=='#'){go();return}let armed=false;const later=()=>{if(armed)return;armed=true;setTimeout(()=>{if('requestIdleCallback' in window)requestIdleCallback(go,{timeout:2500});else go()},800)};addEventListener('imdrivn:homecards',later,{once:true});setTimeout(later,6000);addEventListener('hashchange',go,{once:true});const qs=$('#qs');if(qs){qs.addEventListener('pointerdown',go,{once:true});qs.addEventListener('focusin',go,{once:true})}document.querySelectorAll('#sbtn,#feedsearch').forEach(b=>b.addEventListener('pointerdown',go,{once:true}))})();
 function askSignIn(message,next){setAuthNext(next);const key=String(next||'');const messages=key==='messages'||key.startsWith('messages/');const saved=key==='saved';const icon=messages?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>':saved?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>':'';const mark=icon?`<div class="auth-gate-mark" aria-hidden="true">${icon}</div>`:'';const garageGate=key==='garage'||key.startsWith('garage/');const x=(messages||saved||garageGate)?sheetX('msgs-close','Close'):'';main.innerHTML=`<div class="wrap form auth auth-gate"><header class="auth-gate-head"><div class="auth-gate-titles"><div class="eyebrow">Account</div><h1>Sign in</h1></div>${x}</header><div class="auth-gate-body">${mark}<p class="muted">${esc(message)}</p><a class="btn solid" href="#/join" data-auth-gate="1">Sign in</a></div></div>`;if(messages||saved||garageGate)bindMsgsClose()}
 const LANE_CYCLE=['daily','4x4','performance','prestige','supercar','bikes'];
 let feedSnap=null,feedReturn=false,pendingRestore=false,lastRoute='',lastNonVinHash='#/',pullLock=false,pullGesture=null,laneWatch=0;
