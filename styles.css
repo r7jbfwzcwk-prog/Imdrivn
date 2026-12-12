@@ -1076,6 +1076,18 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 body.is-home #fresh.home-rail{display:flex;max-width:none;width:100%;min-width:0;margin:var(--s-4) 0 0;padding:0 0 2px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;grid-template-columns:none}
 body.is-home #fresh.home-rail::-webkit-scrollbar{display:none}
 body.is-home #fresh.home-rail>.post{flex:0 0 var(--fw);width:var(--fw);min-width:0;scroll-snap-align:start}
+/* BB-114: 11th slide in Fresh in the feed, IM BUYIN tile styled like the car cards beside it */
+body.is-home #fresh.home-rail>.fresh-buyin-tile{display:block;align-self:flex-start;color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.fresh-buyin-tile .fbt-media{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:3/2;box-sizing:border-box;overflow:hidden;border:1px solid rgba(217,164,65,.55);border-radius:10px;background:radial-gradient(120% 90% at 80% 10%,rgba(217,164,65,.28) 0,rgba(217,164,65,0) 55%),linear-gradient(135deg,#0b0b0c 0,#17140c 60%,#000 100%)}
+.fresh-buyin-tile .fbt-tag{position:absolute;top:10px;left:10px;padding:3px 8px;border:1px solid #d9a441;border-radius:3px;background:rgba(0,0,0,.78);color:#d9a441;font-size:.58rem;font-weight:600;letter-spacing:.08em;line-height:1.2;text-transform:uppercase}
+.fresh-buyin-tile .fbt-body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px 14px 14px;max-width:100%;box-sizing:border-box;text-align:center}
+.fresh-buyin-tile .fbt-logo{display:block;width:66%;max-width:190px;height:auto}
+.fresh-buyin-tile .fbt-line{display:block;width:44px;height:1px;background:linear-gradient(90deg,rgba(217,164,65,0),#d9a441,rgba(217,164,65,0))}
+.fresh-buyin-tile .fbt-copy{display:block;color:#e4e4e8;font-size:.85rem;line-height:1.35}
+.fresh-buyin-tile .fbt-info{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.fresh-buyin-tile .fbt-btn{display:inline-flex;align-items:center;gap:6px;margin-top:0;padding:8px 14px;border:1px solid #d9a441;border-radius:999px;background:#d9a441;color:#0b0b0c;font-size:.8rem;font-weight:700;letter-spacing:.04em;line-height:1;white-space:nowrap}
+.fresh-buyin-tile .fbt-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fresh-buyin-tile:focus-visible{outline:2px solid #d9a441;outline-offset:3px}
 /* Sponsored slot: ad-card sized tiles. With no sponsored ads each empty spot shows a call to action tile. */
 .sponsored-tiles{display:grid;margin-top:var(--s-4);grid-template-columns:minmax(0,1fr);gap:12px}
 .sp-tile{position:relative;container-type:inline-size;aspect-ratio:16/10;display:grid;place-items:center;padding:22px 20px;box-sizing:border-box;overflow:hidden;border:1px solid rgba(217,164,65,.45);border-radius:10px;background:radial-gradient(120% 90% at 80% 10%,rgba(217,164,65,.28) 0,rgba(217,164,65,0) 55%),linear-gradient(135deg,#0b0b0c 0,#17140c 60%,#000 100%);text-align:center}
@@ -1096,6 +1108,25 @@ body.is-home #fresh.home-rail>.post{flex:0 0 var(--fw);width:var(--fw);min-width
 .sp-ad .sp-ad-price{display:block;font-family:var(--font-body);font-size:.95rem;font-weight:600;color:#d9a441}
 .sp-ad .sp-ad-by{display:block;margin-top:auto;font-size:.78rem;color:#9a9aa2}
 
+/* BB-115: desktop and iPad sponsored rail. At rest the next card peeks on the right, once scrolled cards peek on both sides. Mobile untouched. */
+@media(min-width:769px){
+ .sponsored-wrap{position:relative}
+ .sponsored-tiles.sp-rail{--sp-gap:18px;--sp-peek:80px;--sp-side:58px;--sp-n:3;display:flex;gap:var(--sp-gap);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-left:var(--sp-side);overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 0 2px}
+ .sponsored-tiles.sp-rail::-webkit-scrollbar{display:none}
+ .sponsored-tiles.sp-rail>.sp-tile{flex:0 0 calc((100% - var(--sp-n) * var(--sp-gap) - var(--sp-peek)) / var(--sp-n));width:calc((100% - var(--sp-n) * var(--sp-gap) - var(--sp-peek)) / var(--sp-n));min-width:0;scroll-snap-align:start}
+ .sponsored-wrap>.home-arrow{position:absolute;top:calc(50% - 20px);z-index:5;display:grid;width:40px;height:40px;place-items:center;border:1px solid #d9a441;border-radius:50%;background:rgba(0,0,0,.82);color:#d9a441;cursor:pointer;padding:0}
+ .sponsored-wrap>.home-arrow.l{left:6px}
+ .sponsored-wrap>.home-arrow.r{right:6px}
+ .sponsored-wrap>.home-arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+ .sponsored-wrap>.home-arrow[hidden]{display:none!important}
+ .sponsored-wrap>.home-arrow.is-away{opacity:0;visibility:hidden;pointer-events:none}
+ .sponsored-wrap>.home-arrow{transition:opacity .28s ease,visibility .28s ease}
+}
+@media(min-width:769px) and (max-width:1023px){
+ .sponsored-tiles.sp-rail{--sp-gap:14px;--sp-peek:64px;--sp-side:46px;--sp-n:2}
+ .sponsored-tiles.sp-rail>.sp-tile:nth-child(n+3){display:grid}
+ .sponsored-tiles.sp-rail>.sp-tile.sp-ad:nth-child(n+3){display:flex}
+}
 /* mobile: one card at a time with a 40px peek of the next */
 @media(max-width:768px){
  body.is-home .home-fresh{overflow:hidden;max-width:100%;min-width:0;padding-top:24px}
@@ -1128,6 +1159,12 @@ body.is-home #fresh.home-rail>.post{flex:0 0 var(--fw);width:var(--fw);min-width
  .home-arrow{position:absolute;top:calc(var(--s-4) + var(--fw) / 3 - 20px);z-index:5;display:grid;width:40px;height:40px;place-items:center;border:1px solid #d9a441;border-radius:50%;background:rgba(0,0,0,.82);color:#d9a441;cursor:pointer;padding:0}
  .home-arrow.l{left:6px}.home-arrow.r{right:6px}
  .home-arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+ .home-arrow.l,.home-arrow.r{transition:opacity .28s ease,visibility .28s ease}
+ .home-arrow.l.is-away,.home-arrow.r.is-away{opacity:0;visibility:hidden;pointer-events:none}
+ /* BB-114: edge peek on iPad. Cards sized so the next card peeks in on the right at rest; later cards snap inset so the previous card peeks on the left */
+ :root{--fw:calc((100vw - 32px - 36px - 72px) / 3)}
+ body.is-home #fresh.home-rail{scroll-padding-left:44px}
+ body.is-home #fresh.home-rail>.post:first-child{scroll-margin-left:-44px}
 }
 /* desktop: four small cards, edge to edge of the page container */
 @media(min-width:1024px){
@@ -1139,6 +1176,12 @@ body.is-home #fresh.home-rail>.post{flex:0 0 var(--fw);width:var(--fw);min-width
  .home-arrow{position:absolute;top:calc(var(--s-4) + var(--fw) / 3 - 20px);z-index:5;display:grid;width:40px;height:40px;place-items:center;border:1px solid #d9a441;border-radius:50%;background:rgba(0,0,0,.82);color:#d9a441;cursor:pointer;padding:0}
  .home-arrow.l{left:6px}.home-arrow.r{right:6px}
  .home-arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+ .home-arrow.l,.home-arrow.r{transition:opacity .28s ease,visibility .28s ease}
+ .home-arrow.l.is-away,.home-arrow.r.is-away{opacity:0;visibility:hidden;pointer-events:none}
+ /* BB-114: edge peek on desktop and iPad landscape. Cards sized so the next card peeks in on the right at rest; later cards snap inset so the previous card peeks on the left */
+ :root{--fw:calc((min(100vw - 32px,var(--maxw) - 32px) - 72px - 84px) / 4)}
+ body.is-home #fresh.home-rail{scroll-padding-left:54px}
+ body.is-home #fresh.home-rail>.post:first-child{scroll-margin-left:-54px}
 }
 @media(min-width:900px){.feed{max-width:900px;grid-template-columns:1fr 1fr;gap:18px;padding:22px}}
 .feed-title{font-size:1rem;text-align:center;margin-top:16px;color:var(--acc)}.filt{max-width:440px;margin:12px auto 0;padding:0 12px;font-size:.8rem;color:var(--c-muted)}.filt button{background:none;border:0;color:var(--acc);cursor:pointer;text-decoration:underline}
@@ -4083,3 +4126,64 @@ body.lane-on[data-mode=prestige]{--acc:#a78bfa;--acc-dim:rgba(167,139,250,.6);--
 }
 @keyframes cardSwipePulse{0%{background-position:120% 0}100%{background-position:-120% 0}}
 @media (prefers-reduced-motion:reduce){.post .card-swipe-slide{animation:none!important}}
+
+/* iPad only (769px to 1199px): give the right-hand slide-out MENU drawer more breathing room.
+   Desktop (>=1200px) and mobile (<=768px) are not targeted.
+   Cause of the jam: the header hit-area rule ".nav-account { padding:12px 0; margin:-12px 0 }"
+   leaks into the drawer, so @username overlaps MY GARAGE by 12px. */
+
+@media (min-width: 769px) and (max-width: 1199px) {
+  /* Drawer scrolls as a whole if the list plus footer ever exceed a short landscape height. */
+  #appmenu.appmenu {
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  /* The link list scrolls internally and never gets crushed. */
+  #appmenu .menu-scroll {
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  /* Rows never shrink below 52px on short landscape screens, and grow up to 62px on tall portrait screens. */
+  #appmenu .menu-scroll > a,
+  #appmenu .menu-scroll > #menu-signout,
+  #appmenu a.nav-account.menu-wide {
+    flex: 1 0 auto;
+    height: auto;
+    min-height: 52px;
+    max-height: 62px;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  /* Undo the leaked header negative margins on the @username row and reset its hit-area padding. */
+  #appmenu .menu-scroll > a.nav-account.menu-wide {
+    margin: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  #appmenu .menu-scroll > #menu-signout {
+    margin: 0;
+  }
+
+  /* IM DRIVN wordmark: clear space above and below. Auto margins still centre it
+     in any spare room on tall portrait screens; they collapse to 0 when scrolling. */
+  #appmenu .menu-scroll > .menu-mark {
+    flex: 0 0 auto;
+    margin: auto;
+    padding: 26px 0 22px;
+  }
+
+  /* Space above the social / search footer. */
+  #appmenu .menu-foot {
+    flex: 0 0 auto;
+    margin-top: 14px;
+  }
+}
