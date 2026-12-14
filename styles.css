@@ -446,6 +446,8 @@ body.is-lanes footer{border-top:1px solid #d9a441}
 /* detail */
 .detail{display:grid;gap:var(--s-5)}@media(min-width:900px){.detail{grid-template-columns:1.7fr 1fr}}
 .gal .main{aspect-ratio:3/2;object-fit:cover;width:100%;border-radius:var(--r-md)}
+/* BB-131: inside an ad, main gallery photos that are not about 3:2 show the whole frame in the same 3:2 box on black (thumbnails and all tiles unchanged) */
+.gal .main.fit-full{object-fit:contain;background:#000}
 .thumbs{display:flex;gap:var(--s-2);margin-top:var(--s-2)}.thumbs button{flex:1;padding:0;border:1px solid var(--c-line);border-radius:var(--r-sm);overflow:hidden;cursor:pointer;min-height:var(--tap);background:none}
 .thumbs img{aspect-ratio:3/2;object-fit:cover;width:100%}.thumbs button[aria-current=true]{border-color:var(--c-text)}
 .specs{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2);margin:var(--s-4) 0}.specs div{border:1px solid var(--c-line);padding:var(--s-3);border-radius:var(--r-sm)}.specs b{display:block;font-weight:600}

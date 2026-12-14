@@ -577,6 +577,8 @@ ${l.status==='sold'?'<div class="sold-banner" role="status">SOLD</div>':''}<div 
 ${specGrid(l)}
 <h2 style="font-size:1rem">Description</h2><p class="muted">${esc(l.desc)}</p>${l.status==='sold'?'':inspectionCta(l)}</div>
 ${contactPanel(l)}</div></div>`;
+/* BB-131: inside any ad, a main gallery photo that is not about 3:2 (for example 16:9 or portrait) shows its whole frame inside the same 3:2 box. Photos about 3:2 (1.45 to 1.55) stay as today. Checked per photo from its natural size, also when a thumbnail switches it. */
+(function(){const big=$('#big');if(!big)return;function fitMain(){const w=big.naturalWidth,h=big.naturalHeight;if(!w||!h)return;const r=w/h;big.classList.toggle('fit-full',r<1.45||r>1.55)}big.addEventListener('load',fitMain);if(big.complete)fitMain()})();
 main.querySelectorAll('.thumbs button').forEach(b=>b.onclick=()=>{$('#big').src=b.dataset.src;main.querySelectorAll('.thumbs button').forEach(x=>x.setAttribute('aria-current',x===b))});
 /* BB-102: mobile thumbnail strip follows the active photo, like the lane tab bar */
 (function(){const strip=main.querySelector('.gal .thumbs');if(!strip)return;const mq=matchMedia('(max-width:768px)');let ready=false;
