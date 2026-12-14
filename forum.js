@@ -529,7 +529,7 @@ function fComposer(cat) {
   const cancel = fEl('button', { class: 'btn', type: 'button' }, 'Cancel');
   row.append(post, cancel);
   form.append(fEl('label', null, 'Title'), title, fEl('label', null, 'Details'), body, photo.el, err, row);
-  open.addEventListener('click', () => { form.hidden = false; title.focus(); form.scrollIntoView({ block: 'nearest' }); });
+  open.addEventListener('click', async () => { if (typeof window.requireVerifiedFirst === 'function' && !(await window.requireVerifiedFirst())) return; form.hidden = false; title.focus(); form.scrollIntoView({ block: 'nearest' }); });
   cancel.addEventListener('click', () => { form.hidden = true; open.hidden = false; err.textContent = ''; });
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -669,6 +669,7 @@ function fReplyBox(threadId) {
   const bar = fEl('div', { class: 'freply-bar' });
   bar.append(photo.el, post);
   form.append(area, err, bar);
+  if (typeof window.guardVerifiedInput === 'function') window.guardVerifiedInput(area);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const text = area.value.trim();
@@ -923,6 +924,7 @@ async function forumLive() {
     opener.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
   form.append(opener, input, send);
+  if (typeof window.guardVerifiedInput === 'function') window.guardVerifiedInput(input);
   mainCol.append(log, typing, tray, form, err);
   shell.append(mainCol, aside);
   root.append(head, summary, drawer, sheet, shell);

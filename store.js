@@ -194,12 +194,24 @@ async function assertEmailVerified() {
   if (!Auth.user || Auth.isEmailVerified()) return;
   if (await Auth.refreshEmailVerified()) return;
   if (typeof window.requireEmailVerifiedAsync === 'function') {
-    const ok = await window.requireEmailVerifiedAsync();
+    const ok = await window.requireEmailVerifiedAsync({ gate: true });
     if (ok) return;
   }
   const err = new Error('Verify your email to unlock posting and messaging.');
   err.code = 'email-unverified';
   throw err;
+}
+/* Fallback: if the database still rejects an unverified account, show the verify pop-up and, once they verify, run the same insert again. */
+function isVerifyGateError(error) {
+  return !!(error && (error.code === 'email-unverified' || /verify your email to unlock/i.test(String(error.message || ''))));
+}
+async function insertVerified(run) {
+  let res = await run();
+  if (res && res.error && isVerifyGateError(res.error) && typeof window.requireEmailVerifiedAsync === 'function') {
+    const ok = await window.requireEmailVerifiedAsync({ gate: true });
+    if (ok) res = await run();
+  }
+  return res;
 }
 async function assertCanPost(action) {
   await SiteSettings.ready;
@@ -2093,7 +2105,7 @@ const ListingStore = {
       vin: spec.vin,
       photos: paths, status: 'active'
     };
-    const inserted = await sb.from('listings').insert(row).select('id').single();
+    const inserted = await insertVerified(() => sb.from('listings').insert(row).select('id').single());
     if (inserted.error) {
       if (paths.length) await sb.storage.from('listing-photos').remove(paths);
       throw new Error(dbMessage(inserted.error));
@@ -2366,9 +2378,9 @@ const Forum = {
     await assertEmailVerified();
     let path = '';
     if (photo) path = await uploadForumPhoto(photo);
-    const { data, error } = await sb.from('forum_threads')
+    const { data, error } = await insertVerified(() => sb.from('forum_threads')
       .insert({ category_id: categoryId, author_id: Auth.user.id, title, body, photo_path: path || null })
-      .select('id').single();
+      .select('id').single());
     if (error) {
       if (path) await removeForumPhoto(path);
       throw new Error(forumErr(error));
@@ -2390,7 +2402,7 @@ const Forum = {
     await assertEmailVerified();
     let path = '';
     if (photo) path = await uploadForumPhoto(photo);
-    const { data, error } = await sb.from('forum_replies').insert({ thread_id: threadId, author_id: Auth.user.id, body, photo_path: path || null }).select('id').single();
+    const { data, error } = await insertVerified(() => sb.from('forum_replies').insert({ thread_id: threadId, author_id: Auth.user.id, body, photo_path: path || null }).select('id').single());
     if (error) {
       if (path) await removeForumPhoto(path);
       throw new Error(forumErr(error));
@@ -2453,7 +2465,7 @@ const LiveChat = {
     if (this.lastSent && wait > 0) throw new Error('Slow down. One message every 2 seconds.');
     this.lastSent = Date.now();
     const handle = (Auth.profile && Auth.profile.username) || 'driver';
-    const { data, error } = await sb.from('chat_messages').insert({ user_id: Auth.user.id, handle, body: text }).select('id,user_id,handle,body,created_at').single();
+    const { data, error } = await insertVerified(() => sb.from('chat_messages').insert({ user_id: Auth.user.id, handle, body: text }).select('id,user_id,handle,body,created_at').single());
     if (error) {
       this.lastSent = 0;
       throw new Error(liveErr(error));
@@ -2665,11 +2677,11 @@ const Chat = {
     const text = String(body || '').trim();
     if (!text || text.length > 2000) throw new Error('Keep the message between 1 and 2000 characters.');
     await assertEmailVerified();
-    const { data, error } = await sb.from('messages').insert({
+    const { data, error } = await insertVerified(() => sb.from('messages').insert({
       conversation_id: id,
       sender_id: Auth.user.id,
       body: text
-    }).select('id,conversation_id,sender_id,body,created_at,read_at').single();
+    }).select('id,conversation_id,sender_id,body,created_at,read_at').single());
     if (error) throw new Error(chatErr(error));
     Presence.nudge();
     return data;

@@ -3913,6 +3913,11 @@ body.has-terms-consent{overflow:hidden}
 .email-verify-actions .btn.solid:disabled{opacity:.6;cursor:wait}
 .email-verify-resend{color:#f2f2f2;border-color:#3a3a40}
 .email-verify-resend:disabled{opacity:.5;cursor:not-allowed}
+/* BB-134: Verify later (second button) */
+.email-verify-actions .email-verify-later{color:#d9a441;border-color:rgba(217,164,65,.7);background:transparent}
+.email-verify-actions .email-verify-later[hidden]{display:none}
+.email-verify-later:focus-visible{outline:2px solid #d9a441;outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.email-verify-actions .email-verify-later:hover{background:rgba(217,164,65,.12);color:#f3d27a}}
 .email-verify-count{text-transform:none;font-size:.9em;letter-spacing:0;line-height:1}
 /* email verify: wrong email / change email */
 .email-verify-codeview[hidden],.email-verify-changeview[hidden]{display:none}
