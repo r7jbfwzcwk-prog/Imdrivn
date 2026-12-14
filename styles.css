@@ -4257,3 +4257,12 @@ body.lane-on[data-mode=prestige]{--acc:#a78bfa;--acc-dim:rgba(167,139,250,.6);--
   body.is-lanes .lanes .lane-copy{grid-template-rows:auto auto auto;align-content:center}
   body.is-lanes .lanes .path .ico{align-self:center;width:clamp(24px, calc(50dvh - 250px), 53px);height:clamp(24px, calc(50dvh - 250px), 53px);object-fit:contain}
 }
+
+/* BB-133: "XXX cars online now" counter, top right of the IM BUYIN lane picker heading. Subtle plain text, no pill, border or background. Absolute inside .lanes-head, so the heading, lanes and VIEW ALL stay exactly where they are. */
+body.is-lanes .lanes-head .cars-online{position:absolute;right:22px;top:50%;transform:translateY(-50%);margin:0;display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:#9a948a;font-family:var(--font-body);font-size:.8rem;font-weight:400;letter-spacing:.04em;line-height:1;white-space:nowrap;pointer-events:none;z-index:2}
+body.is-lanes .lanes-head .cars-online[hidden]{display:none}
+body.is-lanes .lanes-head .cars-online::before{content:"";width:5px;height:5px;border-radius:50%;background:rgba(217,164,65,.55);flex:0 0 auto}
+body.is-lanes .lanes-head .cars-online b{color:#c9b27a;font-weight:500;letter-spacing:.01em}
+@media(min-width:769px) and (max-width:1199px){body.is-lanes .lanes-head .cars-online{right:18px;font-size:.76rem}}
+@media(max-width:768px){body.is-lanes .lanes-head .cars-online{right:66px;top:auto;bottom:8px;transform:none;font-size:.66rem;gap:5px}body.is-lanes .lanes-head .cars-online::before{width:4px;height:4px}}
+@media(max-width:339px){body.is-lanes .lanes-head .cars-online{right:64px;font-size:.6rem;gap:4px;letter-spacing:.02em}}
