@@ -4207,3 +4207,51 @@ body.lane-on[data-mode=prestige]{--acc:#a78bfa;--acc-dim:rgba(167,139,250,.6);--
 /* BB-127 verify-your-email pill. Fixed, so it never changes any page layout. */
 #verify-banner{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,520px);box-sizing:border-box;padding:10px 10px 10px 16px;background:#0d0d0d;border:1px solid #d9a441;border-radius:12px;color:#f2f2f2;font-size:.85rem;line-height:1.3;box-shadow:0 6px 20px rgba(0,0,0,.6)}
 #verify-banner .verify-banner-btn{flex:0 0 auto;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid #f3d27a;background:#d9a441;color:#000;font:inherit;font-weight:700;cursor:pointer}
+
+/* BB-128 PREVIEW: IM BUYIN "Pick your lane" fits one screen on iPad-width windows with a mouse/trackpad (769-1199) and on short desktop windows. Mobile (<=768) untouched. */
+
+/* BB-128 iPad landscape 1024-1199, mouse/trackpad only: same one-screen layout touch iPads already get (cards and VIEW ALL fill the height above the bottom bar, footer collapsed to the gold line). */
+@media(min-width:1024px) and (max-width:1199px) and (hover:hover) and (pointer:fine){
+  body.is-lanes{display:flex;flex-direction:column;height:100dvh;max-height:100dvh;overflow:hidden;box-sizing:border-box;padding-bottom:calc(56px + 12px + 6px + 10px + env(safe-area-inset-bottom, 0px))}
+  body.is-lanes .top{flex:0 0 auto}
+  body.is-lanes #main,body.is-lanes .lanes,body.is-lanes .lanes-copy{flex:1 1 auto;min-height:0;height:auto;display:flex;flex-direction:column}
+  body.is-lanes .lanes-head{flex:0 0 auto;padding-top:8px;padding-bottom:8px}
+  body.is-lanes .chooser-paths{flex:1 1 auto;min-height:0;height:auto;align-items:stretch}
+  body.is-lanes .lane-col{height:auto;min-height:0;flex:none;padding-top:12px;padding-bottom:12px}
+  body.is-lanes .lanes .path{min-height:0;height:100%;max-height:100%;padding-top:24px;padding-bottom:24px}
+  body.is-lanes .view-all-row{flex:0 0 auto;margin-top:8px;margin-bottom:8px}
+  body.is-lanes footer{flex:0 0 auto;margin:0;padding:0;overflow:hidden;height:0;border:0;border-top:1px solid #d9a441;font-size:0;line-height:0;background:transparent}
+  body.is-lanes footer>*{display:none !important}
+}
+
+/* BB-128 iPad portrait 769-1023, mouse/trackpad only: same one-screen stacked layout touch iPads already get, including short windows that used to scroll. */
+@media(min-width:769px) and (max-width:1023px) and (hover:hover) and (pointer:fine){
+  body.is-lanes{display:flex;flex-direction:column;height:100dvh;max-height:100dvh;min-height:0;overflow:hidden;box-sizing:border-box;padding-bottom:calc(56px + 6px + 10px + env(safe-area-inset-bottom, 0px))}
+  body.is-lanes .top{flex:0 0 auto}
+  body.is-lanes #main,body.is-lanes .lanes,body.is-lanes .lanes-copy{flex:1 1 auto;min-height:0;height:auto;display:flex;flex-direction:column}
+  body.is-lanes .lanes-head{flex:0 0 auto;padding-top:8px;padding-bottom:8px}
+  body.is-lanes .chooser-paths{flex:1 1 auto;min-height:0;height:auto;align-items:stretch;grid-template-rows:repeat(6,minmax(0,1fr))}
+  body.is-lanes .lane-col,body.is-lanes .lane-daily,body.is-lanes .lane-4x4,body.is-lanes .lane-performance,body.is-lanes .lane-supercar,body.is-lanes .lane-bikes{height:auto;min-height:0;flex:none;padding-top:clamp(1px,.18dvh,3px);padding-bottom:clamp(1px,.18dvh,3px)}
+  body.is-lanes .lanes .path{min-height:0;height:100%;max-height:100%}
+  body.is-lanes .view-all-row{flex:0 0 auto;margin-top:8px;margin-bottom:8px}
+  body.is-lanes footer{flex:0 0 auto;margin:0;padding:0;overflow:hidden;height:0;border:0;border-top:1px solid #d9a441;font-size:0;line-height:0;background:transparent}
+  body.is-lanes footer>*{display:none !important}
+}
+@media(min-width:900px) and (max-width:1023px) and (hover:hover) and (pointer:fine){
+  body.is-lanes{padding-bottom:calc(56px + 12px + 6px + 10px + env(safe-area-inset-bottom, 0px))}
+}
+
+/* BB-128 desktop 1200+: the lanes grid never drops below 384px, so windows shorter than about 622px cut off VIEW ALL. Below that height let the grid shrink with the window. Taller desktop windows are unchanged. */
+@media(min-width:1200px) and (max-height:620px){
+  body.is-lanes{display:flex;flex-direction:column;height:100dvh;max-height:100dvh;overflow:hidden;box-sizing:border-box}
+  body.is-lanes #main,body.is-lanes .lanes,body.is-lanes .lanes-copy{flex:1 1 auto;min-height:0;height:auto;display:flex;flex-direction:column}
+  body.is-lanes .chooser-paths{flex:1 1 auto;min-height:0;height:auto}
+}
+
+/* BB-128 short desktop (1200+ wide, 620px tall or less): the shrunken lane cards pushed the lane icons up through the top border. Reduce the column and card padding first, keep the icon/title/tagline block at its natural size and centred, and scale the icons down proportionally (never up) only when the window is shorter still. Desktop 621px+ tall, touch iPads and mobile untouched. */
+@media(min-width:1200px) and (max-height:620px){
+  body.is-lanes .lane-col{padding-top:6px;padding-bottom:6px}
+  body.is-lanes .lanes .path{padding-top:4px;padding-bottom:4px}
+  body.is-lanes .lanes .lane-copy{grid-template-rows:auto auto auto;align-content:center}
+  body.is-lanes .lanes .path .ico{align-self:center;width:clamp(24px, calc(50dvh - 250px), 53px);height:clamp(24px, calc(50dvh - 250px), 53px);object-fit:contain}
+}
