@@ -4197,3 +4197,13 @@ body.lane-on[data-mode=prestige]{--acc:#a78bfa;--acc-dim:rgba(167,139,250,.6);--
     margin-top: 14px;
   }
 }
+
+/* BB-127 tablet/iPad only (touch, 769px to 1199px): Create account shows a single "Sign in" line instead of two. Desktop and mobile untouched. */
+@media (min-width:769px) and (max-width:1199px) and (hover:none) and (pointer:coarse){
+  .auth.is-join>.muted:last-child{display:none}
+}
+/* BB-127 failed sign-in helper line (only ever appears after an error). */
+.auth-help{margin:2px 0 10px;font-size:.95rem}
+/* BB-127 verify-your-email pill. Fixed, so it never changes any page layout. */
+#verify-banner{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,520px);box-sizing:border-box;padding:10px 10px 10px 16px;background:#0d0d0d;border:1px solid #d9a441;border-radius:12px;color:#f2f2f2;font-size:.85rem;line-height:1.3;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+#verify-banner .verify-banner-btn{flex:0 0 auto;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid #f3d27a;background:#d9a441;color:#000;font:inherit;font-weight:700;cursor:pointer}

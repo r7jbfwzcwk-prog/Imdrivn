@@ -7,6 +7,8 @@ const SB_KEY = 'sb_publishable_ULArPJ33URATevUZBgUaHQ_omVbqNOY';
 /* Read before the client starts, so a failed OAuth redirect is not mistaken for a route. */
 const bootSearch = location.search;
 const bootHash = location.hash;
+let bootOauth = false;
+try { bootOauth = !!sessionStorage.getItem('imdrivn_oauth'); } catch (e) {}
 function oauthProviderName(provider, description) {
   const p = String(provider || '').toLowerCase();
   if (p === 'google' || /google/i.test(description || '')) return 'Google';
@@ -99,6 +101,7 @@ function consumeOAuthError(search, hash) {
   const hashParams = hashIsError ? new URLSearchParams(hashRaw) : null;
   const error = query.get('error') || (hashParams && hashParams.get('error')) || '';
   const description = query.get('error_description') || (hashParams && hashParams.get('error_description')) || '';
+  const errCode = query.get('error_code') || (hashParams && hashParams.get('error_code')) || '';
   if (!error && !description) return '';
   let provider = '';
   try { provider = sessionStorage.getItem('imdrivn_oauth') || ''; sessionStorage.removeItem('imdrivn_oauth'); } catch (e) {}
@@ -107,6 +110,10 @@ function consumeOAuthError(search, hash) {
   const appHash = !hashIsError && hash.startsWith('#/') ? hash : '#/join';
   const nextSearch = query.toString();
   history.replaceState(null, '', location.pathname + (nextSearch ? '?' + nextSearch : '') + appHash);
+  if (!provider && (errCode === 'otp_expired' || /invalid or has expired/i.test(description))) {
+    window.__linkExpired = true;
+    return 'That email link was already used or has expired. If you already confirmed your email, sign in below. If not, sign in and we will send you a new link.';
+  }
   return oauthFailText(description || (error === 'access_denied' ? 'Access was denied' : ''), provider);
 }
 const oauthErrorMessage = consumeOAuthError(bootSearch, bootHash);
@@ -549,7 +556,7 @@ const CORE_PROFILE_COLS = 'id,username,display_name,avatar_url,created_at,og_num
 function cleanAuthUrl() {
   try {
     const u = new URL(location.href);
-    ['code', 'access_token', 'refresh_token', 'expires_in', 'expires_at', 'token_type', 'state', 'error', 'error_description', 'error_code'].forEach(k => u.searchParams.delete(k));
+    ['code', 'token_hash', 'type', 'access_token', 'refresh_token', 'expires_in', 'expires_at', 'token_type', 'state', 'error', 'error_description', 'error_code'].forEach(k => u.searchParams.delete(k));
     let hash = u.hash || '';
     const raw = hash.startsWith('#') ? hash.slice(1) : hash;
     if (raw && !raw.startsWith('/') && /(?:^|&)(access_token|refresh_token|error|error_description|code)=/.test(raw)) hash = '';
@@ -713,6 +720,16 @@ const Auth = {
   async init() {
     if (!sb) { this._resolveEntry(); return; }
     try {
+      const qs = new URLSearchParams(bootSearch);
+      const th = qs.get('token_hash');
+      const ty = qs.get('type');
+      if (th && ['signup', 'email', 'email_change', 'magiclink', 'invite'].indexOf(ty) >= 0) {
+        const { error: vErr } = await sb.auth.verifyOtp({ token_hash: th, type: ty });
+        if (vErr) window.__linkExpired = true;
+        cleanAuthUrl();
+      }
+    } catch (e) {}
+    try {
       const { data, error } = await sb.auth.getSession();
       if (!error) this.user = data.session?.user || null;
     } catch (e) {}
@@ -737,7 +754,13 @@ const Auth = {
   },
   async signIn(email, password) {
     const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(authMessage(error));
+    if (error) {
+      const err = new Error(authMessage(error));
+      const blob = String(error.message || '') + ' ' + String(error.code || '');
+      err.badLogin = /invalid login|invalid_credentials/i.test(blob);
+      err.notConfirmed = /email not confirmed|email_not_confirmed/i.test(blob);
+      throw err;
+    }
     await this.refreshUser();
   },
   async signUp(email, password, place) {
@@ -748,6 +771,11 @@ const Auth = {
     if (pending) options.data.pending_location = { suburb: pending.suburb, state: pending.state, postcode: pending.postcode, lat: pending.lat, lng: pending.lng };
     const { data, error } = await sb.auth.signUp({ email, password, options });
     if (error) throw signupError(error);
+    if (!data.session && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      const dup = new Error('That email already has an account. Sign in instead, or use Forgot password.');
+      dup.existingAccount = true;
+      throw dup;
+    }
     if (data.session) {
       await this.refreshUser();
       if (pending) { try { await AccountSettings.setLocation(pending); } catch (e) {} }
@@ -1256,7 +1284,8 @@ const ContactMessage = {
 Auth._resolveEntry = () => {};
 Auth.entryReady = new Promise(resolve => { Auth._resolveEntry = resolve; });
 Auth.ready = Auth.init();
-Auth.authReturn = (/[?&]code=/.test(bootSearch) || /access_token/.test(bootHash)) && !Auth.recovery && !oauthErrorMessage;
+Auth.authReturn = (/[?&](code|token_hash)=/.test(bootSearch) || /access_token/.test(bootHash)) && !Auth.recovery && !oauthErrorMessage;
+Auth.emailLinkReturn = !!Auth.authReturn && !bootOauth;
 Auth.cleanUrl = cleanAuthUrl;
 
 /* Seconds to wait when Supabase refuses another confirmation email (rate limit). 0 when it is some other error. */
@@ -1280,6 +1309,7 @@ function signupError(error) {
 function authMessage(error, provider) {
   const msg = error.message || error.msg || 'Something went wrong. Try again.';
   if (/weak_password|at least 6/i.test(msg)) return 'Password needs at least 6 characters.';
+  if (/email not confirmed|email_not_confirmed/i.test(msg + ' ' + (error.code || ''))) return 'Your email is not confirmed yet. Tap the link we emailed you, or resend it below.';
   if (/invalid login/i.test(msg)) return 'That email and password do not match.';
   if (/already registered|already been registered/i.test(msg)) return 'That email already has an account. Sign in instead.';
   if (/provider|not enabled|unsupported/i.test(msg)) {
