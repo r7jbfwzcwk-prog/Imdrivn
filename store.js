@@ -424,7 +424,7 @@ function detectOwnExtras() {
     ownExtraTask = (async () => {
       if (!sb) return '';
       const cols = ['marketing_opt_in', 'marketing_opt_out_at', 'welcomed_at', 'terms_accepted_at', 'terms_version', 'email_verified_at'];
-      const results = await Promise.all(cols.map(col => sb.from('profiles').select(col).limit(1).then(res => res.error ? '' : col).catch(() => '')));
+      const results = await Promise.all(cols.map(col => ownProfileQuery(col).limit(1).then(res => res.error ? '' : col).catch(() => '')));
       const found = results.filter(Boolean);
       ownExtraCols = found.length ? ',' + found.join(',') : '';
       return ownExtraCols;
@@ -435,6 +435,14 @@ function detectOwnExtras() {
 try { if (Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k))) detectOwnExtras(); } catch (e) {}
 function ownProfileCols() {
   return 'id,username,display_name,avatar_url,created_at,og_number,is_admin,member_verified,membership_status,current_period_end,stripe_customer_id,stripe_subscription_id' + (Presence.column !== false ? ',last_seen_at' : '') + ownExtraCols;
+}
+/* Own profile reads go through get_my_profile(): the private columns are not readable on the profiles table itself. */
+function ownProfileQuery(cols) {
+  return sb.rpc('get_my_profile').select(cols);
+}
+async function reloadOwnProfile(cols) {
+  const res = await ownProfileQuery(cols || ownProfileCols()).maybeSingle();
+  return res.error ? null : res.data;
 }
 function publicProfileCols() {
   return 'username,member_verified,og_number' + (Presence.column !== false ? ',last_seen_at' : '');
@@ -613,9 +621,10 @@ const Auth = {
     const stamp = parseIsoStamp(at) || new Date().toISOString();
     const patch = { terms_accepted_at: stamp };
     if (ownExtraCols.includes('terms_version')) patch.terms_version = (version && String(version).trim()) || this.termsVersion;
-    const res = await sb.from('profiles').update(patch).eq('id', this.user.id).is('terms_accepted_at', null).select(ownProfileCols()).maybeSingle();
+    const res = await sb.from('profiles').update(patch).eq('id', this.user.id).is('terms_accepted_at', null).select('id').maybeSingle();
     if (res.error) return false;
-    if (res.data) this.profile = res.data;
+    const fresh = res.data ? await reloadOwnProfile() : null;
+    if (fresh) this.profile = fresh;
     else if (this.profile) Object.assign(this.profile, patch);
     return !!(this.profile && this.profile.terms_accepted_at);
   },
@@ -626,7 +635,7 @@ const Auth = {
     await detectOwnExtras();
     const locTask = this.pullLocation().catch(() => {});
     const [profile, likes, saves] = await Promise.all([
-      sb.from('profiles').select(ownProfileCols()).eq('id', this.user.id).maybeSingle(),
+      ownProfileQuery(ownProfileCols()).maybeSingle(),
       sb.from('likes').select('listing_id').eq('user_id', this.user.id),
       sb.from('saves').select('listing_id').eq('user_id', this.user.id)
     ]);
@@ -700,8 +709,12 @@ const Auth = {
     if (!junk || (!name && !current)) return;
     const next = name || null;
     if ((current || '') === (next || '')) return;
-    const res = await sb.from('profiles').update({ display_name: next }).eq('id', user.id).select(ownProfileCols()).maybeSingle();
-    if (!res.error && res.data) this.profile = res.data;
+    const res = await sb.from('profiles').update({ display_name: next }).eq('id', user.id).select('id').maybeSingle();
+    if (!res.error && res.data) {
+      const fresh = await reloadOwnProfile();
+      if (fresh) this.profile = fresh;
+      else this.profile.display_name = next;
+    }
   },
   async applySignupTerms() {
     if (!this.user || !this.profile) return false;
@@ -721,12 +734,12 @@ const Auth = {
   },
   async pullProfileFast() {
     if (!sb || !this.user) { this.profile = null; return; }
-    let res = await sb.from('profiles').select(FAST_PROFILE_COLS).eq('id', this.user.id).maybeSingle();
-    if (res.error) res = await sb.from('profiles').select(CORE_PROFILE_COLS).eq('id', this.user.id).maybeSingle();
+    let res = await ownProfileQuery(FAST_PROFILE_COLS).maybeSingle();
+    if (res.error) res = await ownProfileQuery(CORE_PROFILE_COLS).maybeSingle();
     this.profile = res.error ? null : res.data;
     if (this.profile) return;
     await new Promise(resolve => setTimeout(resolve, 250));
-    res = await sb.from('profiles').select(CORE_PROFILE_COLS).eq('id', this.user.id).maybeSingle();
+    res = await ownProfileQuery(CORE_PROFILE_COLS).maybeSingle();
     if (!res.error) this.profile = res.data;
   },
   async init() {
@@ -806,7 +819,7 @@ const Auth = {
   async refreshEmailVerified() {
     if (!sb || !this.user) return false;
     try {
-      const res = await sb.from('profiles').select('email_verified_at').eq('id', this.user.id).maybeSingle();
+      const res = await ownProfileQuery('email_verified_at').maybeSingle();
       if (!res.error && res.data && this.profile) this.profile.email_verified_at = res.data.email_verified_at;
       else if (!res.error && res.data && !this.profile) this.profile = { id: this.user.id, email_verified_at: res.data.email_verified_at };
     } catch (e) {}
@@ -927,12 +940,15 @@ const Auth = {
     if (!this.handleOk(username)) throw new Error('Use 3-20 characters: letters, numbers, dots, and underscores.');
     const id = this.user.id;
     await Presence.ready;
-    let res = await sb.from('profiles').update({ username }).eq('id', id).select(ownProfileCols()).maybeSingle();
+    let res = await sb.from('profiles').update({ username }).eq('id', id).select('id').maybeSingle();
     if (res.error) throw new Error(handleError(res.error));
     if (!res.data) {
-      res = await sb.from('profiles').insert({ id, username }).select(ownProfileCols()).single();
+      res = await sb.from('profiles').insert({ id, username }).select('id').single();
       if (res.error) throw new Error(handleError(res.error));
     }
+    const fresh = await reloadOwnProfile();
+    if (fresh) res = { data: fresh, error: null };
+    else res = { data: Object.assign({}, this.profile || {}, { id, username }), error: null };
     this.profile = res.data;
     return res.data;
   },
@@ -1084,9 +1100,11 @@ const AccountSettings = {
     const patch = on
       ? { marketing_opt_in: true, marketing_opt_out_at: null }
       : { marketing_opt_in: false, marketing_opt_out_at: new Date().toISOString() };
-    const res = await sb.from('profiles').update(patch).eq('id', Auth.user.id).select('marketing_opt_in,marketing_opt_out_at').maybeSingle();
-    if (res.error) throw accountRpcError(res.error);
-    if (!res.data) throw new Error('Could not update that.');
+    const upd = await sb.from('profiles').update(patch).eq('id', Auth.user.id).select('id').maybeSingle();
+    if (upd.error) throw accountRpcError(upd.error);
+    if (!upd.data) throw new Error('Could not update that.');
+    const own = await ownProfileQuery('marketing_opt_in,marketing_opt_out_at').maybeSingle();
+    const res = { data: (!own.error && own.data) ? own.data : patch };
     if (Auth.profile) {
       Auth.profile.marketing_opt_in = res.data.marketing_opt_in;
       Auth.profile.marketing_opt_out_at = res.data.marketing_opt_out_at;
@@ -2219,8 +2237,9 @@ const ListingStore = {
     const table = kind === 'save' ? 'saves' : 'likes';
     const set = kind === 'save' ? Auth.saves : Auth.likes;
     if (on && table === 'likes') await Ban.assert();
+    if (on) await assertEmailVerified();
     if (on) {
-      const { error } = await sb.from(table).insert({ user_id: Auth.user.id, listing_id: id });
+      const { error } = await insertVerified(() => sb.from(table).insert({ user_id: Auth.user.id, listing_id: id }));
       if (error && error.code !== '23505') throw new Error(dbMessage(error));
       set.add(id);
     } else {
@@ -2537,12 +2556,13 @@ const Garage = {
     const mk = String(make || '').trim();
     const md = String(model || '').trim();
     if (!mk || !md || mk.length > 40 || md.length > 40) throw new Error('Make and model need 1-40 characters.');
+    await assertEmailVerified();
     const uid = Auth.user.id;
     const blob = await dataUrlToBlob(dataUrl);
     const path = uid + '/' + crypto.randomUUID() + '.jpg';
     const up = await sb.storage.from('garage-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
     if (up.error) throw new Error(storageMessage(up.error));
-    const ins = await sb.from('garage_cars').insert({ user_id: uid, make: mk, model: md, photo_url: path }).select('id,user_id,make,model,photo_url,created_at').single();
+    const ins = await insertVerified(() => sb.from('garage_cars').insert({ user_id: uid, make: mk, model: md, photo_url: path }).select('id,user_id,make,model,photo_url,created_at').single());
     if (ins.error) {
       await sb.storage.from('garage-photos').remove([path]);
       throw new Error(garageErr(ins.error));
