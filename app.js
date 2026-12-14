@@ -525,6 +525,46 @@ document.addEventListener('touchstart',e=>{if(hashParts().p!=='buy'||!feedState|
 document.addEventListener('touchmove',e=>{if(!pullGesture||!e.touches[0])return;const dx=e.touches[0].clientX-pullGesture.x;const dy=e.touches[0].clientY-pullGesture.y;if(!pullGesture.on){if(dy<18)return;if(Math.abs(dx)>dy||window.scrollY>2){pullGesture=null;return}pullGesture.on=true}pullGesture.dy=dy;const note=$('#pullnote');if(note){note.hidden=false;note.textContent=dy>72?'Release to refresh':'Pull to refresh'}if(window.scrollY<=0)e.preventDefault()},{passive:false});
 document.addEventListener('touchend',()=>{const go=pullGesture&&pullGesture.on&&pullGesture.dy>72&&window.scrollY<=2;const note=$('#pullnote');if(go)refreshFeed();else if(note&&!pullLock&&note.textContent!=='Refreshing…'&&note.textContent!=='Updated')note.hidden=true;pullGesture=null});
 if('scrollRestoration' in history)history.scrollRestoration='manual';
+/* BB-130 MOBILE ONLY (<=768px): make sure a newly opened ad (#/car/...) starts at the very top.
+   route() already jumps to the top, but on some phones the old list scroll position can come back or the
+   page can be pulled down while the ad and its photos finish loading. So on mobile the top is re-applied
+   right after the ad renders, on the next frames, a few times over the next 4s, whenever the page
+   moves away from the top while it settles, and whenever a photo in
+   the ad finishes loading. It stops as soon as the user touches, scrolls, types or leaves the ad, and it
+   never runs when going Back to the feed (that keeps its own saved position). Desktop and iPad unchanged. */
+let adTopSeq=0,adTopMoved=false,adTopTimers=[],adTopImgWatch=null;
+function adTopMobile(){return matchMedia('(max-width:768px)').matches}
+function adTopNow(){
+  if(!adTopMobile()||adTopMoved||hashParts().p!=='car')return;
+  const root=document.documentElement,body=document.body;
+  if((window.scrollY||root.scrollTop||(body&&body.scrollTop)||0)<=0)return;
+  const prev=root.style.scrollBehavior;root.style.scrollBehavior='auto';
+  try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(e){}
+  if((window.scrollY||root.scrollTop||0)>0){root.scrollTop=0;if(body)body.scrollTop=0;window.scrollTo(0,0)}
+  root.style.scrollBehavior=prev;
+}
+function adTopStop(){adTopSeq++;adTopTimers.forEach(clearTimeout);adTopTimers=[];if(adTopImgWatch){adTopImgWatch.disconnect();adTopImgWatch=null}}
+function adTopUser(){adTopMoved=true;adTopStop()}
+function adTopWatchImages(){
+  if(adTopImgWatch)adTopImgWatch.disconnect();
+  const bind=()=>main.querySelectorAll('img').forEach(im=>{if(!im.complete&&!im.dataset.adTop){im.dataset.adTop='1';im.addEventListener('load',adTopNow,{once:true});im.addEventListener('error',adTopNow,{once:true})}});
+  bind();
+  const mo=new MutationObserver(()=>{bind();adTopNow()});mo.observe(main,{childList:true,subtree:true});adTopImgWatch=mo;
+}
+function adTopStart(){
+  adTopStop();
+  if(!adTopMobile()||hashParts().p!=='car')return;
+  adTopMoved=false;const seq=adTopSeq;
+  const tick=()=>{if(seq===adTopSeq)adTopNow()};
+  adTopNow();requestAnimationFrame(()=>{tick();requestAnimationFrame(tick)});
+  [80,250,600,1000,1500,2500,4000].forEach(ms=>adTopTimers.push(setTimeout(tick,ms)));
+  adTopTimers.push(setTimeout(()=>{if(seq===adTopSeq)adTopStop()},4200));
+  adTopWatchImages();
+}
+function adTopRendered(){if(!adTopMobile()||hashParts().p!=='car'||adTopMoved)return;adTopNow();adTopWatchImages()}
+['touchstart','wheel','keydown'].forEach(ev=>addEventListener(ev,()=>{if(hashParts().p==='car'&&!adTopMoved&&adTopTimers.length)adTopUser()},{passive:true}));
+/* If anything moves the ad away from the top while it is still settling (and the user has not touched it), put it back. */
+addEventListener('scroll',()=>{if(!adTopMobile()||adTopMoved||!adTopTimers.length||hashParts().p!=='car')return;const seq=adTopSeq;requestAnimationFrame(()=>{if(seq===adTopSeq)adTopNow()})},{passive:true});
 
 async function car(id){const token=++viewToken;await Auth.ready;if(token!==viewToken)return;if(!Auth.user){sendToBuyin();return}let l=ListingStore.cache.get(id);if(l&&l._slim)l=null;
 if(!l){main.innerHTML='<div class="wrap"><p class="muted">Loading…</p></div>';try{l=await ListingStore.get(id)}catch(e){l=null}}
@@ -550,6 +590,7 @@ revealActiveThumb(false)})();
 const msgBtn=$('#msg-seller');if(msgBtn)msgBtn.onclick=()=>messageSeller(l.id);const jump=$('#seller-jump');if(jump)jump.onclick=()=>{if(matchMedia('(max-width:768px)').matches){messageSeller(l.id);return}const target=$('#contact');if(!target)return;const bar=document.querySelector('.top');const offset=bar?bar.getBoundingClientRect().height:0;const top=target.getBoundingClientRect().top+window.scrollY-offset-8;window.scrollTo({top:Math.max(0,top),behavior:'smooth'});const phoneInput=$('#phone-msg');if(phoneInput&&phoneInput.offsetParent&&!phoneInput.disabled)setTimeout(()=>{if(phoneInput.isConnected)phoneInput.focus({preventScroll:true})},450)};mountPhoneChat(l,token);
 bindOffer('book-inspect',INSPECTION_URL);const financeBtn=$('#need-finance');if(financeBtn)financeBtn.onclick=()=>openFinanceQuiz(l);bindReport(l);bindVinOrder(l);const regoBtn=$('#rego-ask');if(regoBtn)regoBtn.onclick=()=>requestVin(l);const kmsBtn=$('#kms-ask');if(kmsBtn)kmsBtn.onclick=()=>requestKms(l);const vinAsk=$('#vin-ask');if(vinAsk)vinAsk.onclick=()=>requestVin(l);
 if(canSeeReports()&&!l.demo){const host=$('#contact');if(host){const bar=document.createElement('div');bar.className='auth-row';const del=document.createElement('button');del.type='button';del.className='btn admin-del';del.textContent='Delete ad';del.onclick=()=>askRemove('Delete this ad?', async reason=>{await AdminMod.removeListing(l.id, reason);toast('Ad removed.');location.hash='#/admin/removed'});bar.append(del);if(l.user_id&&l.user_id!==Auth.user.id){const msg=document.createElement('button');msg.type='button';msg.className='btn';msg.textContent='Message as Admin';msg.onclick=()=>askMessage(l.user_id);bar.append(msg)}host.append(bar)}}}
+adTopRendered()
 function bindOffer(id,url){const el=$('#'+id);if(el)el.onclick=e=>{if((url||'#')==='#'){e.preventDefault();toast('Coming soon')}}}
 function offerLink(id,url,label){const href=url||'#';const ext=href!=='#'&&!href.startsWith('#');return `<a class="btn" id="${id}" href="${esc(href)}"${ext?' target="_blank" rel="noopener"':''}>${label}</a>`}
 function inspectionOffer(id){return `<span class="inspect-offer">${offerLink(id,INSPECTION_URL,'Book a pre-purchase inspection')}<span class="inspect-note">Mobile inspections starting from $289</span></span>`}
@@ -1563,6 +1604,7 @@ function route(){bindMemberVinInspect();if(hashParts().p!=='join'){signupConfirm
 pendingRestore=p==='buy'&&lastRoute==='car'&&feedReturn&&snapMatches();const pages={'':home,buy:()=>buy(),buyin:buyChooser,saved:()=>buy(1),garage:()=>a==='details'?accountDetails():garage(a==='ads'),merch,msgs,messages:()=>a?chatThread(a):inbox(),car:()=>car(a),sell,list,valuation,vin:()=>openVinOrSoon(()=>a==='r'&&b?vinReport(b):vinPage()),how:aboutPage,about:aboutPage,terms:termsPage,partners:partnersPage,'we-helpin':helpinPage,membership:membershipPage,admin:adminPage,join,u:()=>publicProfile(a),reports:reportsPage,forum:()=>lazyRun('forum.js',()=>a==='live'?forumLive():a==='t'&&b?forumThread(b, params.get('reply')):a?forumCategory(a):forumIndex()),news:()=>lazyRun('news.js',()=>a?newsArticle(a):newsFeed()),boost:()=>openListingBoost(a),top:()=>openListingTop(a),games:()=>gamesPage(a),welcome:welcomePage,emails:()=>a==='off'&&b?messageEmailsOffPage(b):accountDetails()};if(p==='car'){if(BUY==='all')document.body.classList.add('is-all');else setMode(BUY);syncTabs()}document.body.classList.toggle('is-home',p===''||!Object.prototype.hasOwnProperty.call(pages,p||''));document.body.classList.toggle('is-all',(p==='buy'||p==='car')&&BUY==='all');document.body.classList.toggle('is-lanes',p==='buyin');document.body.classList.toggle('lane-on',(p==='buy'||p==='car')&&MODES.includes(BUY));document.body.classList.toggle('is-sell',p==='sell');document.body.classList.toggle('is-list',p==='list');document.body.classList.toggle('is-wholesale',p==='valuation');document.body.classList.toggle('is-welcome',p==='welcome');document.body.classList.toggle('is-forum',p==='forum');document.body.classList.toggle('is-livechat',p==='forum'&&a==='live');const run=pages[p||'']||home;if(run!==home&&main.querySelector('.landing'))main.innerHTML='<div class="route-wait" aria-busy="true" style="min-height:100vh"></div>';
 Promise.resolve(run()).catch(()=>{});
 if(!(p==='buy'&&pendingRestore))scrollTo({top:0,left:0,behavior:'instant'});main.focus({preventScroll:true});lastRoute=p||'';
+if(p==='car')adTopStart();else adTopStop();
 const section=p==='forum'?'forum':(p==='messages'||p==='msgs')?'messages':(p||'');
 document.querySelectorAll('.bnav a, .dnav a, .nav-account, .menu-partners, .menu-helpin').forEach(x=>{const key=x.dataset.r||String(x.getAttribute('href')||'').replace(/^#\//,'');const on=(key===section&&!!section)||(key==='buy'&&(p==='car'||p==='buyin'));x.setAttribute('aria-current',on?'page':'false')});paintMembershipCopy();consumeSearchOpen()}
 function consumeSearchOpen(){let flag='';try{flag=sessionStorage.getItem('imdrivn_open_search')||''}catch(e){}if(flag!=='1')return;try{sessionStorage.removeItem('imdrivn_open_search')}catch(e){}const p=hashParts().p;if(p==='forum'){fsOpen();return}if(p==='buy'||p==='car')setSearchOpen(true)}
