@@ -4281,3 +4281,10 @@ body.is-lanes .lanes-head .cars-online b{color:#c9b27a;font-weight:500;letter-sp
 @media(min-width:769px) and (max-width:1199px){.post .price-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.post .price-line .card-trans{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:.3em;color:#c8c8cc;font-size:.8rem;line-height:1.3;white-space:nowrap}.post .price-line .card-trans .card-trans-ico{width:1.05em;height:1.05em;flex:none;display:block}}
 /* BB-141 mobile <=768 */
 @media(max-width:768px){.post .price-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.post .price-line .card-trans{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:.3em;color:#c8c8cc;font-size:.8rem;line-height:1.3;white-space:nowrap}.post .price-line .card-trans .card-trans-ico{width:1.05em;height:1.05em;flex:none;display:block}}
+
+/* Messages inbox, mobile only: the ad thumbnail spans the full height of the 3 text lines next to it (username, ad title, last message), same 4:3 shape. Desktop and tablet unchanged. */
+@media (max-width:768px){
+.inbox-row{grid-template-columns:auto 1fr auto}
+.inbox-row .inbox-photo.shot{align-self:stretch;width:auto;height:auto;aspect-ratio:4/3}
+.inbox-row .inbox-photo>img,.inbox-row .inbox-photo .photo-soon{width:100%;height:100%}
+}
