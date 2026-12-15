@@ -1313,20 +1313,19 @@ const ListFlow = (() => {
         if (kind === 'ok' || kind === 'note') statusTimer[key] = setTimeout(() => { el.textContent = ''; el.className = 'es-status'; }, 6000);
       }
 
-      function offset() {
-        const top = document.querySelector('.top');
-        const bar = root.querySelector('.es-jumpbar');
-        const h = (top ? top.getBoundingClientRect().height : 0);
-        (root.querySelector('.es-page') || root).style.setProperty('--es-top', h + 'px');
-        return h + (bar ? bar.getBoundingClientRect().height : 0) + 14;
-      }
-      function goTo(key, instant) {
+      // Round 3: one section on screen at a time. The others stay mounted (so typed values survive) but hidden.
+      function showSection(key, o) {
         const sec = secEl(key);
         if (!sec) return;
-        const y = sec.getBoundingClientRect().top + window.scrollY - offset();
-        window.scrollTo({top: Math.max(0, y), behavior: instant || reduced() ? 'auto' : 'smooth'});
+        DEFS.forEach(d => { const el = secEl(d.key); if (el) el.hidden = d.key !== key; });
         setCurrent(key);
-        setTimeout(() => { try { sec.focus({preventScroll: true}); } catch (e) {} }, instant ? 0 : 450);
+        const at = DEFS.findIndex(d => d.key === key);
+        sec.querySelectorAll('[data-prev]').forEach(b => { b.hidden = at <= 0; });
+        sec.querySelectorAll('[data-next]').forEach(b => { b.hidden = at >= DEFS.length - 1; });
+        if (!(o && o.noScroll)) {
+          try { window.scrollTo({top: 0, behavior: reduced() ? 'instant' : 'smooth'}); } catch (e) { window.scrollTo(0, 0); }
+        }
+        setTimeout(() => { try { sec.focus({preventScroll: true}); } catch (e) {} }, 60);
       }
       function setCurrent(key) {
         current = key;
@@ -1335,16 +1334,16 @@ const ListFlow = (() => {
         if (cur && def) cur.textContent = def.label;
         root.querySelectorAll('.es-dd-list [data-go]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === key)));
       }
-      function spy() {
-        if (!root.isConnected) { window.removeEventListener('scroll', spyHandler); window.removeEventListener('resize', spyHandler); return; }
-        const line = offset() + 20;
-        let key = DEFS[0].key;
-        for (const d of DEFS) { const el = secEl(d.key); if (el && el.getBoundingClientRect().top <= line) key = d.key; }
-        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) key = DEFS[DEFS.length - 1].key;
-        if (key !== current) setCurrent(key);
+      // Menu, Previous and Next all come through here: save what changed first, stay put if that fails.
+      async function switchTo(key) {
+        if (key === current) return;
+        if (touchedSecs.size) {
+          const r = await persist({host: current, quiet: true});
+          if (!r.ok) { flash(r.error || 'Could not save that. Try again in a moment.', 'error'); return; }
+          if (!r.none) flash('Saved');
+        }
+        showSection(key);
       }
-      let spyTick = 0;
-      function spyHandler() { if (spyTick) return; spyTick = requestAnimationFrame(() => { spyTick = 0; spy(); }); }
 
       function paintTitle() {
         const t = root.querySelector('.es-title');
@@ -1359,8 +1358,8 @@ const ListFlow = (() => {
       function flash(text, kind) {
         if (typeof toast !== 'function') return;
         toast(text, kind);
-        const tel = document.getElementById('toast'), bar = root.querySelector('.es-jumpbar');
-        if (tel && bar) { tel.style.top = Math.round(bar.getBoundingClientRect().bottom + 8) + 'px'; tel.style.zIndex = '14'; } // sit under the jump bar, never over it
+        const tel = document.getElementById('toast');
+        if (tel) tel.classList.add('es-toast'); // bottom of the screen above the bottom bar, never over a heading
         clearTimeout(toast._t);
         toast._t = setTimeout(() => { const el = document.getElementById('toast'); if (el && el.isConnected) el.remove(); }, kind === 'error' ? 5000 : 2200);
       }
@@ -1467,11 +1466,11 @@ const ListFlow = (() => {
       async function onSave(key) {
         const r = await persist({host: key});
         if (r.ok && r.none) setStatus(key, 'No changes to save', 'note');
-        else if (!r.ok && r.def) goTo(r.def.key);
+        else if (!r.ok && r.def) showSection(r.def.key);
       }
       async function finish() {
         const r = await persist({host: 'all'});
-        if (!r.ok) { if (r.def) goTo(r.def.key); return; }
+        if (!r.ok) { if (r.def) showSection(r.def.key); return; }
         allowLeave = true;
         if (typeof opts.finish === 'function') opts.finish();
       }
@@ -1517,28 +1516,24 @@ const ListFlow = (() => {
         '<ul class="es-dd-list" id="es-dd-list" role="listbox" aria-labelledby="es-jump-l" hidden>' +
         DEFS.map((d, n) => '<li role="presentation"><button type="button" role="option" data-go="' + d.key + '" aria-selected="false"><span class="es-dd-n">' + (n + 1) + '</span>' + d.label + '</button></li>').join('') +
         '</ul></div><span class="es-unsaved" role="status" hidden>Unsaved changes</span></div></div>';
-      // Joe: on iPad and desktop the same jump control sits at the top right of the header, level with the title, and docks as a sticky chip while scrolling. Mobile keeps the full-width bar.
-      let sideJump = false;
-      try { sideJump = window.matchMedia('(min-width:769px)').matches; } catch (e) {}
+      // One markup for every width. CSS puts the jump control top right of the header on iPad and desktop, and under the header text on mobile. It never sticks.
       root.innerHTML = '<div class="es-page" data-es-page>' +
-        (sideJump ? '<div class="es-stick">' + jumpHtml + '</div>' : '') +
-        (sideJump ? '<div class="es-toprow"><div class="es-toptext">' : '') + '<header class="es-head"><p class="es-eyebrow">Edit your ad</p><h1 class="es-title"></h1>' +
-        '<p class="es-sub">Change as many sections as you like. Any Save button saves everything you changed, in one go. Switching section from the menu saves first.</p>' +
+        '<div class="es-toprow"><header class="es-head"><p class="es-eyebrow">Edit your ad</p><h1 class="es-title"></h1>' +
+        '<p class="es-sub">Pick a section from the menu. Any Save button saves everything you changed. Switching section saves first.</p>' +
         (opts.viewId ? '<a class="es-view" href="#/car/' + esc(opts.viewId) + '">View ad</a>' : '') + '</header>' +
-        (sideJump ? '</div><div class="es-topjump" aria-hidden="true"></div></div>' : '') +
-        (sideJump ? '' : jumpHtml) +
+        jumpHtml + '</div>' +
         DEFS.map((d, n) => '<section class="es-sec" data-es="' + d.key + '" id="es-' + d.key + '" tabindex="-1" aria-labelledby="es-' + d.key + '-title">' +
           '<h2 class="es-h" id="es-' + d.key + '-title"><span class="es-n" aria-hidden="true">' + (n + 1) + '</span>' + d.label + '</h2>' +
           '<div class="es-body"></div>' +
           '<p class="ask-err es-err" id="es-' + d.key + '-err" role="alert"></p>' +
-          '<div class="es-foot"><button type="button" class="btn es-save" data-save="' + d.key + '">' + d.btn + '</button><span class="es-status" role="status" aria-live="polite"></span></div></section>').join('') +
+          '<div class="es-foot"><button type="button" class="btn es-save" data-save="' + d.key + '">' + d.btn + '</button><span class="es-status" role="status" aria-live="polite"></span>' +
+          '<span class="es-pn"><button type="button" class="es-pn-b" data-prev>Previous</button><button type="button" class="es-pn-b" data-next>Next</button></span></div></section>').join('') +
         '<section class="es-sec es-final" data-es="all"><h2 class="es-h">Done editing?</h2><p class="es-hint">Every Save button saves all your changes, in every section. This saves them and takes you back to your ads.</p>' +
         '<p class="ask-err es-err" role="alert"></p>' +
         '<div class="es-foot"><button type="button" class="btn es-all" id="es-all">' + esc(submitLabel) + '</button><a class="btn es-back" href="#/garage/ads">Back to my ads</a></div></section></div>';
 
       DEFS.forEach(mountSection);
       paintTitle();
-      setCurrent(DEFS[0].key);
       onCategory = () => {
         const def = DEFS[1];
         live(def).forEach(s => { try { if (s.read) s.read(); } catch (e) {} });
@@ -1557,18 +1552,14 @@ const ListFlow = (() => {
         (menu.querySelector('[aria-selected="true"]') || menu.querySelector('[data-go]')).focus({preventScroll: true});
       };
       dd.onclick = () => { if (menu.hidden) openMenu(); else closeMenu(false); };
-      menu.addEventListener('click', async e => {
+      menu.addEventListener('click', e => {
         const b = e.target.closest('[data-go]');
         if (!b) return;
         closeMenu(false);
-        // Switching section saves any unsaved changes first. If that fails we stay where we are.
-        if (touchedSecs.size) {
-          const r = await persist({host: current, quiet: true});
-          if (!r.ok) { flash(r.error || 'Could not save that. Try again in a moment.', 'error'); return; }
-          if (!r.none) flash('Saved');
-        }
-        goTo(b.dataset.go);
+        switchTo(b.dataset.go);
       });
+      root.querySelectorAll('[data-prev]').forEach(b => { b.onclick = () => { const at = DEFS.findIndex(d => d.key === current); if (at > 0) switchTo(DEFS[at - 1].key); }; });
+      root.querySelectorAll('[data-next]').forEach(b => { b.onclick = () => { const at = DEFS.findIndex(d => d.key === current); if (at < DEFS.length - 1) switchTo(DEFS[at + 1].key); }; });
       menu.addEventListener('keydown', e => {
         const items = [...menu.querySelectorAll('[data-go]')];
         const at = items.indexOf(document.activeElement);
@@ -1601,16 +1592,12 @@ const ListFlow = (() => {
       page.addEventListener('keydown', e => { if (e.target.closest && e.target.closest('.ask-photo') && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Delete', 'Backspace'].includes(e.key)) touched(e); });
       page.addEventListener('click', touched);
       page.addEventListener('focusin', e => { const sec = e.target.closest && e.target.closest('.es-sec'); if (sec) errHost = sec; });
-      window.addEventListener('scroll', spyHandler, {passive: true});
-      window.addEventListener('resize', spyHandler);
-      requestAnimationFrame(() => {
-        offset();
-        if (opts && opts.startAt === 'photos') {
-          goTo('photos', true);
-          const drop = document.getElementById('ask-drop');
-          if (drop) drop.classList.add('is-photo-target');
-        }
-      });
+      const startKey = opts && DEFS.some(d => d.key === opts.startAt) ? opts.startAt : (opts && opts.startAt === 'photos' ? 'photos' : DEFS[0].key);
+      showSection(startKey, {noScroll: !(opts && opts.startAt)});
+      if (opts && opts.startAt === 'photos') {
+        const drop = document.getElementById('ask-drop');
+        if (drop) drop.classList.add('is-photo-target');
+      }
     }
 
     if (sectioned) { startSections(); return; }
