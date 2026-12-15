@@ -1422,7 +1422,13 @@ function listingCondition(listing) {
 }
 function listingSelect(slim) {
   const who = 'username,member_verified,og_number' + (Presence.column !== false ? ',last_seen_at' : '');
-  return 'id,user_id,mode,make,model,year,kms,price,suburb,state,postcode,lat,lng,heading,' + (slim ? '' : 'description,') + 'engine,cylinders,turbo,supercharged,induction,transmission,condition,rego,vin,photos,status,created_at,bumped_at,sort_at,top_until,top_at,profiles!listings_user_id_fkey(' + who + '),likes(count),saves(count)';
+  return 'id,user_id,mode,make,model,year,kms,price,suburb,state,postcode,lat,lng,heading,' + (slim ? '' : 'description,') + 'engine,cylinders,turbo,supercharged,induction,transmission,condition,rego,vin,photos,status,created_at,bumped_at,sort_at,top_until,top_at,profiles!listings_user_id_fkey(' + who + '),likes(count),likes_seed,saves(count)';
+}
+
+// Hidden seed likes (listings.likes_seed) are added to the real likes count for display only.
+function likeTotal(row) {
+  const seed = Number(row && row.likes_seed);
+  return countOf(row && row.likes) + (Number.isFinite(seed) && seed > 0 ? Math.floor(seed) : 0);
 }
 
 function countOf(rel) {
@@ -1482,10 +1488,10 @@ function mapListing(row, slim) {
     ogNumber: profile && profile.og_number,
     last_seen_at: (profile && profile.last_seen_at) || '',
     when: whenLabel(row.sort_at || row.bumped_at || row.created_at),
-    likeCount: countOf(row.likes),
+    likeCount: likeTotal(row),
     liked: Auth.likes.has(row.id),
     saved: Auth.saves.has(row.id),
-    likes: countOf(row.likes),
+    likes: likeTotal(row),
     user_id: row.user_id,
     created_at: row.created_at,
     bumped_at: row.bumped_at || null,
@@ -1933,7 +1939,7 @@ const HomeFeed = {
     } catch (e) { return {}; }
   },
   sig(raw) {
-    const pick = r => [r.id, r.price, r.status, r.sort_at, r.bumped_at, r.top_until, r.top_at, r.heading, r.kms, (r.photos || [])[0] || '', countOf(r.likes)];
+    const pick = r => [r.id, r.price, r.status, r.sort_at, r.bumped_at, r.top_until, r.top_at, r.heading, r.kms, (r.photos || [])[0] || '', likeTotal(r)];
     return JSON.stringify([(raw.tops || []).map(pick), (raw.latest || []).map(pick)]);
   },
   cached(mode) {
