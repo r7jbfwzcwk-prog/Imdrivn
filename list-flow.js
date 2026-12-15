@@ -454,7 +454,7 @@ const ListFlow = (() => {
         question: 'Give me a brief description',
         hint: 'One or two real sentences. History, mods, why it is for sale.',
         mount(body) {
-          body.innerHTML = `<textarea class="ask-input ask-area" id="ask-desc" data-autofocus aria-labelledby="ask-q" aria-describedby="ask-hint ask-err" rows="4" maxlength="800" enterkeyhint="next" placeholder="One owner, full service history, always garaged.">${esc(draft.desc)}</textarea>`;
+          body.innerHTML = `<textarea class="ask-input ask-area" id="ask-desc" data-autofocus aria-labelledby="ask-q" aria-describedby="ask-hint ask-err" rows="4" maxlength="800" enterkeyhint="enter" placeholder="One owner, full service history, always garaged.">${esc(draft.desc)}</textarea>`;
         },
         read() { const el = document.getElementById('ask-desc'); if (el) draft.desc = el.value.trim(); },
         validate() {
@@ -1210,6 +1210,8 @@ const ListFlow = (() => {
       const ask = document.querySelector('.ask');
       if (!ask || !ask.isConnected || e.key !== 'Enter' || e.shiftKey || e.altKey || e.isComposing || e.repeat) return;
       if (!e.target.closest || !e.target.closest('.ask')) return;
+      // BB-142: Enter in the description starts a new line (phone, iPad and desktop). The OK button moves on.
+      if (e.target.id === 'ask-desc') return;
       if (e.target.id === 'ask-rego') { e.preventDefault(); document.getElementById('ask-vin')?.focus(); return; }
       if (e.target.closest('#ask-back') || e.target.closest('[data-choice="sec"]') || e.target.closest('[data-choice="trans"]') || e.target.closest('[data-choice="induct"]') || e.target.closest('[data-choice="condition"]')) return;
       if (e.target.closest('#ask-makes') || e.target.closest('#ask-models') || e.target.closest('#ask-places')) return;

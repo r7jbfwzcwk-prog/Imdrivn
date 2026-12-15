@@ -4271,3 +4271,6 @@ body.is-lanes .lanes-head .cars-online b{color:#c9b27a;font-weight:500;letter-sp
 @media(min-width:769px) and (max-width:1199px){body.is-lanes .lanes-head .cars-online{right:18px;font-size:.76rem}}
 @media(max-width:768px){body.is-lanes .lanes-head .cars-online{right:66px;top:auto;bottom:8px;transform:none;font-size:.66rem;gap:5px}body.is-lanes .lanes-head .cars-online::before{width:4px;height:4px}}
 @media(max-width:339px){body.is-lanes .lanes-head .cars-online{right:64px;font-size:.6rem;gap:4px;letter-spacing:.02em}}
+
+/* BB-142: keep line breaks typed in the ad description, all widths. */
+.detail .ad-desc{white-space:pre-line}
