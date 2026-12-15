@@ -4335,3 +4335,16 @@ body.is-lanes .lanes-head .cars-online b{color:#c9b27a;font-weight:500;letter-sp
   #verify-banner .verify-banner-x{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:30px;height:30px;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:#b9b9b9;cursor:pointer;-webkit-tap-highlight-color:transparent}
   #verify-banner .verify-banner-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 }
+
+/* BB-139 desktop 1200+: yesterday's short-window fit stopped at 620px tall. From 621px the lanes grid stays at its 384px minimum until the window is about 723px tall, so VIEW ALL runs under the floating bottom nav pill up to 686px tall, and at 621px the page also scrolls 1px. From 621px to 712px tall, size the grid to the space above the bottom nav (never taller than 384px), so VIEW ALL keeps the same gap above the pill as at 620px. At 713px the formula meets 384px, so taller windows are unchanged and there is no jump. */
+@media(min-width:1200px) and (min-height:621px) and (max-height:712px){
+  body.is-lanes{height:100dvh;max-height:100dvh;overflow:hidden;box-sizing:border-box}
+  body.is-lanes .chooser-paths{height:min(384px, calc(100dvh - 328.4px))}
+}
+/* BB-139 desktop 1200+, 621px to 664px tall: with the grid shrunk, the normal 16px/10px padding pushed the lane icons up through the top border of the cards. Use the same compact padding and centred icon/title/tagline block as the 620px-and-under rule. */
+@media(min-width:1200px) and (min-height:621px) and (max-height:664px){
+  body.is-lanes .lane-col{padding-top:6px;padding-bottom:6px}
+  body.is-lanes .lanes .path{padding-top:4px;padding-bottom:4px}
+  body.is-lanes .lanes .lane-copy{grid-template-rows:auto auto auto;align-content:center}
+  body.is-lanes .lanes .path .ico{align-self:center}
+}
