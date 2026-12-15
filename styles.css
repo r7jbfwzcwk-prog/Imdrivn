@@ -4348,3 +4348,17 @@ body.is-lanes .lanes-head .cars-online b{color:#c9b27a;font-weight:500;letter-sp
   body.is-lanes .lanes .lane-copy{grid-template-rows:auto auto auto;align-content:center}
   body.is-lanes .lanes .path .ico{align-self:center}
 }
+
+/* BB-145 iPad/tablet 769-1199: Messages inbox ad thumbnail spans the full height of the 3 text lines next to it (username, ad title, last message), same 4:3 shape as mobile. Card height unchanged. Mobile unchanged. */
+@media (min-width:769px) and (max-width:1199px){
+.inbox-row{grid-template-columns:auto 1fr auto}
+.inbox-row .inbox-photo.shot{align-self:stretch;width:auto;height:auto;aspect-ratio:4/3}
+.inbox-row .inbox-photo>img,.inbox-row .inbox-photo .photo-soon{width:100%;height:100%}
+}
+
+/* BB-145 desktop 1200+: Messages inbox ad thumbnail spans the full height of the 3 text lines next to it (username, ad title, last message), same 4:3 shape as mobile. Card height unchanged. Mobile and iPad unchanged. */
+@media (min-width:1200px){
+.inbox-row{grid-template-columns:auto 1fr auto}
+.inbox-row .inbox-photo.shot{align-self:stretch;width:auto;height:auto;aspect-ratio:4/3}
+.inbox-row .inbox-photo>img,.inbox-row .inbox-photo .photo-soon{width:100%;height:100%}
+}
