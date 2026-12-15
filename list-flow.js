@@ -1,6 +1,7 @@
 /* Typeform-style "list your car free" flow.
    One question per screen. New ads go through ListingStore.create().
    Edits pass opts.draft and opts.submitLabel and save with ListingStore.update().
+   BB-146: edits render as a sectioned page (jump menu, Save per section via opts.save, Update now for the whole ad via opts.publish).
    New ads keep an unfinished draft in localStorage. Edits never touch it. */
 function openDraftResume(opts) {
   document.querySelectorAll('dialog.draft-resume-dialog').forEach(node => node.remove());
@@ -161,6 +162,9 @@ const ListFlow = (() => {
     draft.price = draft.price == null ? '' : String(draft.price);
     const submitLabel = (opts && opts.submitLabel) || 'Post it';
     const editing = !!(opts && opts.editing);
+    // BB-146: edit mode shows one scrolling page of sections (jump menu + a Save per section). opts.sections===false keeps the old step flow.
+    const sectioned = editing && !(opts && opts.sections === false);
+    let errHost = null, onCategory = null;
     const photoNudge = 'Ads with photos sell a lot quicker. Photos are important, so add some now.';
     let i = 0, busy = false, suggestOn = false, steps = [];
     function clearListDraft() {
@@ -230,6 +234,7 @@ const ListFlow = (() => {
         btn.onclick = () => {
           spec.set(btn.dataset.value);
           body.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+          if (sectioned) return;
           setTimeout(() => { if (steps[i] && steps[i].id === spec.id && !busy) go(1); }, 140);
         };
       });
@@ -250,18 +255,20 @@ const ListFlow = (() => {
               draft.sec = btn.dataset.value;
               rebuildSteps();
               body.querySelectorAll('[data-choice="sec"]').forEach(b => b.setAttribute('aria-pressed', b === btn));
+              if (sectioned) { if (typeof onCategory === 'function') onCategory(); return; }
               setTimeout(() => { if (steps[i] && steps[i].id === 'section' && !busy) go(1); }, 140);
             };
           });
         },
         read() {
-          const on = document.querySelector('.ask [data-choice="sec"][aria-pressed="true"]');
+          const on = root.querySelector('[data-choice="sec"][aria-pressed="true"]');
           if (on) draft.sec = on.dataset.value;
           rebuildSteps();
         },
         validate: () => ['daily','4x4','performance','prestige','supercars','bikes'].includes(draft.sec) ? '' : 'Pick a lane first. Daily, 4x4 Off-road, Performance, Euro Prestige, Supercar, or Bikes.'
       },
       {
+        id: 'make',
         question: "What's the make?",
         hint: 'Start typing. Pick a make, or choose Use if yours is not listed.',
         mount: body => mountName(body, {id:'ask-make', listId:'ask-makes', kind:'make', value: draft.make, placeholder:'e.g. Porsche', min:2}),
@@ -279,6 +286,7 @@ const ListFlow = (() => {
         }
       },
       {
+        id: 'model',
         question: 'Now tell me the model?',
         hint: 'The model name, not the badge. Civic, not Civic Type R. Type your own if it is not listed.',
         mount: body => mountName(body, {id:'ask-model', listId:'ask-models', kind:'model', value: draft.model, placeholder:'e.g. Civic', min:1}),
@@ -291,6 +299,7 @@ const ListFlow = (() => {
         validate: () => draft.model ? '' : 'Add the model. Civic, CX-5, 720S…'
       },
       {
+        id: 'year',
         question: 'What year?',
         hint: 'The year it was built.',
         mount: body => { body.innerHTML = field('ask-year', {value: draft.year, placeholder: '2019', mode: 'numeric', maxlength: 4, extra: 'spellcheck="false"'}); },
@@ -315,7 +324,7 @@ const ListFlow = (() => {
           });
         },
         read() {
-          const on = document.querySelector('.ask [data-choice="trans"][aria-pressed="true"]');
+          const on = root.querySelector('[data-choice="trans"][aria-pressed="true"]');
           if (on) draft.transmission = on.dataset.value;
         },
         validate: () => draft.transmission === 'Auto' || draft.transmission === 'Manual' ? '' : 'Tap Auto or Manual.'
@@ -349,12 +358,13 @@ const ListFlow = (() => {
           });
         },
         read() {
-          const on = document.querySelector('.ask [data-choice="induct"][aria-pressed="true"]');
+          const on = root.querySelector('[data-choice="induct"][aria-pressed="true"]');
           if (on) draft.induction = on.dataset.value;
         },
         validate: () => draft.induction === 'N/A' || draft.induction === 'Turbo' || draft.induction === 'Supercharged' ? '' : 'Tap N/A, Turbo, or Supercharged.'
       },
       {
+        id: 'km',
         question: 'How many kms?',
         hint: 'Odometer reading. A rough number is fine.',
         mount: body => { body.innerHTML = `<div class="ask-affix"><input class="ask-input" id="ask-km" data-autofocus aria-labelledby="ask-q" aria-describedby="ask-hint ask-err" value="${esc(draft.km)}" placeholder="45000" inputmode="numeric" enterkeyhint="next" autocomplete="off" spellcheck="false"><span class="ask-suffix">km</span></div>`; },
@@ -382,12 +392,13 @@ const ListFlow = (() => {
           if (picks) picks.classList.add('is-condition-grid');
         },
         read() {
-          const on = document.querySelector('.ask [data-choice="condition"][aria-pressed="true"]');
+          const on = root.querySelector('[data-choice="condition"][aria-pressed="true"]');
           if (on) draft.condition = on.dataset.value;
         },
         validate: () => conditionChoices().includes(draft.condition) ? '' : 'Tap a condition.'
       },
       {
+        id: 'price',
         question: "What's your asking price?",
         hint: 'What you actually want for it. Aussie dollars.',
         mount: body => { body.innerHTML = `<div class="ask-affix"><span class="ask-prefix">$</span><input class="ask-input" id="ask-price" data-autofocus aria-labelledby="ask-q" aria-describedby="ask-hint ask-err" value="${esc(draft.price)}" placeholder="67900" inputmode="numeric" enterkeyhint="next" autocomplete="off" spellcheck="false"></div>`; },
@@ -401,6 +412,7 @@ const ListFlow = (() => {
         }
       },
       {
+        id: 'place',
         question: "Where's the car located?",
         hint: 'Suburb or postcode. Pick one from the list. No street address.',
         mount(body) { mountPlace(body); },
@@ -435,6 +447,7 @@ const ListFlow = (() => {
         validate: () => ''
       },
       {
+        id: 'heading',
         question: 'What should the heading be?',
         hint: 'The car name stays put. Add a tagline if you want.',
         mount(body) { mountHeading(body); },
@@ -451,6 +464,7 @@ const ListFlow = (() => {
         }
       },
       {
+        id: 'desc',
         question: 'Give me a brief description',
         hint: 'One or two real sentences. History, mods, why it is for sale.',
         mount(body) {
@@ -470,6 +484,7 @@ const ListFlow = (() => {
         validate: () => draft.photos.length > PHOTO_MAX ? '8 is the max.' : ''
       },
       {
+        id: 'contact',
         question: 'Your email and mobile',
         hint: 'Both are required. We filled in the email on your account if we have it.',
         mount(body) {
@@ -611,7 +626,7 @@ const ListFlow = (() => {
         rows = data;
         input.disabled = false;
         input.placeholder = 'Paddington or 4064';
-        input.focus();
+        if (!sectioned) input.focus();
       }).catch(() => { if (input.isConnected) setErr('Could not load the suburb list. Check your connection and try again.'); });
     }
     function mountHeading(body) {
@@ -701,7 +716,7 @@ const ListFlow = (() => {
         input.disabled = false;
         input.placeholder = opts.placeholder;
         if (input.value) refresh();
-        input.focus();
+        if (!sectioned) input.focus();
       };
       if (typeof VehicleNames !== 'undefined' && VehicleNames.makes().length) ready();
       else loadCatalog().then(ready).catch(() => { if (input.isConnected) { input.disabled = false; input.placeholder = opts.placeholder; setErr('Could not load the list. You can still type your own.'); input.focus(); } });
@@ -815,6 +830,13 @@ const ListFlow = (() => {
     }
 
     function setErr(msg) {
+      if (sectioned) {
+        const host = errHost || root.querySelector('.es-sec');
+        const out = host && host.querySelector('.es-err');
+        if (out) out.textContent = msg || '';
+        if (host) host.querySelectorAll('[data-es-field]').forEach(el => el.setAttribute('aria-invalid', msg ? 'true' : 'false'));
+        return;
+      }
       const el = document.getElementById('ask-err');
       if (el) el.textContent = msg || '';
       document.querySelectorAll('.ask [aria-labelledby="ask-q"]').forEach(el => el.setAttribute('aria-invalid', msg ? 'true' : 'false'));
@@ -1206,6 +1228,7 @@ const ListFlow = (() => {
     }
 
     function onKey(e) {
+      if (sectioned) return;
       if (e.target.closest && e.target.closest('.draft-resume-dialog')) return;
       const ask = document.querySelector('.ask');
       if (!ask || !ask.isConnected || e.key !== 'Enter' || e.shiftKey || e.altKey || e.isComposing || e.repeat) return;
@@ -1243,6 +1266,354 @@ const ListFlow = (() => {
       const at = steps.findIndex(step => step.id === opts.startAt);
       if (at >= 0) i = at;
     }
+    function startSections() {
+      const DEFS = [
+        {key: 'photos', label: 'Photos', btn: 'Save photos', steps: ['photos'], fields: ['photos']},
+        {key: 'vehicle', label: 'Vehicle and specs', btn: 'Save vehicle and specs', steps: ['section', 'make', 'model', 'year', 'transmission', 'cylinders', 'induction', 'km', 'condition'], fields: ['sec', 'make', 'model', 'year', 'transmission', 'cylinders', 'induction', 'km', 'condition']},
+        // Joe: price and location are one section
+        {key: 'price', label: 'Price and location', btn: 'Save price and location', steps: ['price', 'place'], fields: ['price', 'suburb', 'state', 'postcode', 'lat', 'lng']},
+        {key: 'details', label: 'Heading and description', btn: 'Save heading and description', steps: ['heading', 'desc'], fields: ['tagline', 'heading', 'desc']},
+        {key: 'identity', label: 'Rego and VIN', btn: 'Save rego and VIN', steps: ['identity'], fields: ['rego', 'vin']},
+        {key: 'contact', label: 'Contact details', btn: 'Save contact details', steps: ['contact'], fields: ['name', 'email', 'phone']}
+      ];
+      // What the server holds right now. A section save sends this plus ONLY that section's fields, so other sections can never be wiped or half saved.
+      const baseline = Object.assign({}, draft, {photos: draft.photos.slice()});
+      const stepFor = id => allSteps.find(s => s.id === id);
+      const live = def => def.steps.map(stepFor).filter(s => s && steps.includes(s));
+      const secEl = key => root.querySelector('[data-es="' + key + '"]');
+      const reduced = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+      const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+      let sectionBusy = false, current = DEFS[0].key, statusTimer = {};
+
+      function mountSection(def) {
+        const sec = secEl(def.key);
+        const body = sec.querySelector('.es-body');
+        const list = live(def);
+        body.innerHTML = list.map((s, n) => '<div class="es-block">' +
+          (list.length > 1 ? '<p class="es-q" id="es-' + def.key + '-q' + n + '">' + s.question + '</p>' : '') +
+          (s.hint ? '<p class="es-hint" id="es-' + def.key + '-h' + n + '">' + (def.key === 'photos' ? 'First photo is the cover. Drag to reorder. Up to 8.' : s.hint) + '</p>' : '') +
+          '<div class="ask-body es-fields"></div></div>').join('');
+        list.forEach((s, n) => {
+          const host = body.querySelectorAll('.es-fields')[n];
+          s.mount(host);
+          const label = list.length > 1 ? 'es-' + def.key + '-q' + n : 'es-' + def.key + '-h';
+          host.querySelectorAll('[aria-labelledby="ask-q"]').forEach(el => {
+            el.setAttribute('aria-labelledby', label);
+            el.setAttribute('aria-describedby', (s.hint ? 'es-' + def.key + '-h' + n + ' ' : '') + 'es-' + def.key + '-err');
+            if (el.matches('input,textarea')) { el.setAttribute('data-es-field', ''); el.removeAttribute('data-autofocus'); }
+          });
+        });
+      }
+
+      function setStatus(key, text, kind) {
+        const el = secEl(key).querySelector('.es-status');
+        clearTimeout(statusTimer[key]);
+        el.textContent = text || '';
+        el.className = 'es-status' + (kind ? ' is-' + kind : '');
+        if (kind === 'ok' || kind === 'note') statusTimer[key] = setTimeout(() => { el.textContent = ''; el.className = 'es-status'; }, 6000);
+      }
+
+      function offset() {
+        const top = document.querySelector('.top');
+        const bar = root.querySelector('.es-jumpbar');
+        const h = (top ? top.getBoundingClientRect().height : 0);
+        (root.querySelector('.es-page') || root).style.setProperty('--es-top', h + 'px');
+        return h + (bar ? bar.getBoundingClientRect().height : 0) + 14;
+      }
+      function goTo(key, instant) {
+        const sec = secEl(key);
+        if (!sec) return;
+        const y = sec.getBoundingClientRect().top + window.scrollY - offset();
+        window.scrollTo({top: Math.max(0, y), behavior: instant || reduced() ? 'auto' : 'smooth'});
+        setCurrent(key);
+        setTimeout(() => { try { sec.focus({preventScroll: true}); } catch (e) {} }, instant ? 0 : 450);
+      }
+      function setCurrent(key) {
+        current = key;
+        const def = DEFS.find(d => d.key === key);
+        const cur = root.querySelector('.es-dd-cur');
+        if (cur && def) cur.textContent = def.label;
+        root.querySelectorAll('.es-dd-list [data-go]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === key)));
+      }
+      function spy() {
+        if (!root.isConnected) { window.removeEventListener('scroll', spyHandler); window.removeEventListener('resize', spyHandler); return; }
+        const line = offset() + 20;
+        let key = DEFS[0].key;
+        for (const d of DEFS) { const el = secEl(d.key); if (el && el.getBoundingClientRect().top <= line) key = d.key; }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) key = DEFS[DEFS.length - 1].key;
+        if (key !== current) setCurrent(key);
+      }
+      let spyTick = 0;
+      function spyHandler() { if (spyTick) return; spyTick = requestAnimationFrame(() => { spyTick = 0; spy(); }); }
+
+      function paintTitle() {
+        const t = root.querySelector('.es-title');
+        if (t) t.textContent = suggested(baseline) || 'Your ad';
+      }
+
+      // ---- Saving (BB-146 v2): every Save sends ONE update holding only the fields that changed, across all sections ----
+      const touchedSecs = new Set();
+      let allowLeave = false, lastHash = location.hash;
+      const same = (a, b) => Array.isArray(a) || Array.isArray(b) ? (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, n) => x === b[n])) : String(a == null ? '' : a) === String(b == null ? '' : b);
+      const boostedSec = s => s === 'performance' || s === 'supercars';
+      function flash(text, kind) {
+        if (typeof toast !== 'function') return;
+        toast(text, kind);
+        const tel = document.getElementById('toast'), bar = root.querySelector('.es-jumpbar');
+        if (tel && bar) { tel.style.top = Math.round(bar.getBoundingClientRect().bottom + 8) + 'px'; tel.style.zIndex = '14'; } // sit under the jump bar, never over it
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { const el = document.getElementById('toast'); if (el && el.isConnected) el.remove(); }, kind === 'error' ? 5000 : 2200);
+      }
+      function paintUnsaved() {
+        const chip = root.querySelector('.es-unsaved');
+        if (chip) chip.hidden = !touchedSecs.size;
+      }
+      // Reads the sections the member touched, validates them, and works out exactly which fields differ from what is saved.
+      function collect() {
+        const defs = DEFS.filter(d => touchedSecs.has(d.key));
+        defs.forEach(d => live(d).forEach(s => { try { if (s.read) s.read(); } catch (e) {} }));
+        for (const d of defs) {
+          for (const s of live(d)) {
+            const msg = s.validate ? s.validate() : '';
+            if (msg) return {error: msg, def: d, step: s};
+          }
+        }
+        const merged = Object.assign({}, baseline, {photos: baseline.photos.slice()});
+        const changed = [];
+        defs.forEach(d => d.fields.forEach(k => {
+          if (k === 'tagline' || k === 'heading') return;
+          const v = k === 'photos' ? draft.photos.slice() : draft[k];
+          if (!same(v, baseline[k])) { merged[k] = v; changed.push(k); }
+        }));
+        if (!boostedSec(merged.sec)) {
+          ['cylinders', 'induction'].forEach(k => { if (merged[k] !== '' && !changed.includes(k) && changed.includes('sec')) { merged[k] = ''; changed.push(k); } });
+        }
+        const tagChanged = touchedSecs.has('details') && !same(draft.tagline, baseline.tagline);
+        if (tagChanged) merged.tagline = draft.tagline;
+        if (tagChanged || suggested(merged) !== suggested(baseline)) {
+          merged.heading = clean(suggested(merged) + (merged.tagline ? ' ' + merged.tagline : ''));
+          if (merged.heading !== baseline.heading) changed.push('heading');
+        }
+        const secs = DEFS.filter(d => d.fields.some(k => changed.includes(k) || (k === 'tagline' && tagChanged)));
+        return {error: '', merged, changed, secs, defs};
+      }
+      function unsavedNow() {
+        if (!touchedSecs.size) return false;
+        const c = collect();
+        return !!c.error || c.changed.length > 0;
+      }
+      function lockSaves(on, label, activeKey) {
+        root.querySelectorAll('.es-save, .es-all').forEach(b => {
+          b.disabled = on;
+          if (b.classList.contains('es-save')) { const d = DEFS.find(x => x.key === b.dataset.save); b.textContent = on && d.key === activeKey ? label : d.btn; }
+        });
+      }
+      // opts: {host: section key to show server errors in, quiet: do not move focus/scroll}. Returns {ok, none, error, def}.
+      async function persist(o) {
+        o = o || {};
+        if (sectionBusy || busy) return {ok: false, error: 'Still saving.'};
+        root.querySelectorAll('.es-err').forEach(e => { e.textContent = ''; });
+        const c = collect();
+        if (c.error) {
+          errHost = secEl(c.def.key);
+          setErr(c.error);
+          if (!o.quiet) (c.step.invalid || (() => errHost.querySelector('[data-es-field]')?.focus()))();
+          return {ok: false, error: c.error, def: c.def};
+        }
+        if (!c.changed.length) {
+          touchedSecs.clear();
+          DEFS.forEach(d => { if (!statusTimer[d.key]) setStatus(d.key, '', ''); });
+          paintUnsaved();
+          return {ok: true, none: true};
+        }
+        sectionBusy = true;
+        lockSaves(true, 'Saving...', o.host);
+        try {
+          const res = await opts.save(c.merged, c.changed.slice());
+          c.changed.forEach(k => { baseline[k] = k === 'photos' ? c.merged.photos.slice() : c.merged[k]; });
+          if (c.merged.tagline !== undefined) baseline.tagline = c.merged.tagline;
+          baseline.heading = c.merged.heading;
+          draft.heading = c.merged.heading;
+          if (c.changed.includes('photos') && res && Array.isArray(res.photos)) {
+            draft.photos = res.photos.slice(0, PHOTO_MAX);
+            baseline.photos = draft.photos.slice();
+            mountSection(DEFS[0]);
+          }
+          if (c.changed.includes('year') || c.changed.includes('make') || c.changed.includes('model')) {
+            // the heading chip shows the vehicle name, so redraw that section, keeping whatever is typed in it
+            const dets = DEFS.find(d => d.key === 'details');
+            live(dets).forEach(st => { try { if (st.read) st.read(); } catch (e) {} });
+            mountSection(dets);
+          }
+          const was = new Set(touchedSecs);
+          touchedSecs.clear();
+          DEFS.forEach(d => { if (c.secs.includes(d) || d.key === o.host) setStatus(d.key, 'Saved', 'ok'); else if (was.has(d.key)) setStatus(d.key, '', ''); });
+          paintTitle();
+          paintUnsaved();
+          return {ok: true, changed: c.changed, secs: c.secs};
+        } catch (e) {
+          let msg = e && e.message ? e.message : 'Could not save that. Try again in a moment.';
+          // The server checks the whole ad. If the problem sits in another section, say where to fix it.
+          const where = /condition|auto or manual|pick auto|cylinders|lane/i.test(msg) && !touchedSecs.has('vehicle') ? 'Vehicle and specs' : (/email|mobile/i.test(msg) && !touchedSecs.has('contact') ? 'Contact details' : '');
+          if (where) msg += ' Fix it in ' + where + ' and save again.';
+          errHost = secEl(o.host && secEl(o.host) ? o.host : (c.secs[0] ? c.secs[0].key : DEFS[0].key));
+          setErr(msg);
+          return {ok: false, error: msg};
+        } finally {
+          sectionBusy = false;
+          lockSaves(false);
+        }
+      }
+      async function onSave(key) {
+        const r = await persist({host: key});
+        if (r.ok && r.none) setStatus(key, 'No changes to save', 'note');
+        else if (!r.ok && r.def) goTo(r.def.key);
+      }
+      async function finish() {
+        const r = await persist({host: 'all'});
+        if (!r.ok) { if (r.def) goTo(r.def.key); return; }
+        allowLeave = true;
+        if (typeof opts.finish === 'function') opts.finish();
+      }
+      function askLeave(target) {
+        if (document.querySelector('.es-dialog')) return;
+        const dlg = document.createElement('div');
+        dlg.className = 'es-dialog';
+        dlg.setAttribute('role', 'alertdialog');
+        dlg.setAttribute('aria-modal', 'true');
+        dlg.setAttribute('aria-labelledby', 'es-dlg-t');
+        dlg.innerHTML = '<div class="es-dialog-card"><h2 id="es-dlg-t">You have unsaved changes</h2><p>Leave this page and they are lost. Or save them first.</p>' +
+          '<p class="es-err" id="es-dlg-err" role="alert"></p>' +
+          '<div class="es-dialog-acts"><button type="button" class="btn es-save" data-d="save">Save and leave</button><button type="button" class="btn" data-d="leave">Leave without saving</button><button type="button" class="btn" data-d="stay">Stay and keep editing</button></div></div>';
+        document.body.appendChild(dlg);
+        const out = () => { dlg.remove(); document.removeEventListener('keydown', esc); };
+        const esc = e => { if (e.key === 'Escape') { e.preventDefault(); out(); } };
+        document.addEventListener('keydown', esc);
+        dlg.querySelector('[data-d="stay"]').onclick = out;
+        dlg.querySelector('[data-d="leave"]').onclick = () => { allowLeave = true; out(); location.hash = target; };
+        dlg.querySelector('[data-d="save"]').onclick = async () => {
+          const r = await persist({host: DEFS[0].key, quiet: true});
+          if (r.ok) { allowLeave = true; out(); location.hash = target; }
+          else { dlg.querySelector('#es-dlg-err').textContent = r.error || 'Could not save.'; }
+        };
+        dlg.querySelector('[data-d="stay"]').focus();
+      }
+      window.__leaveGuard = () => {
+        if (!root.isConnected || !root.querySelector('[data-es-page]')) { window.__leaveGuard = null; return false; }
+        if (allowLeave || location.hash === lastHash) return false;
+        if (!unsavedNow()) return false;
+        const target = location.hash;
+        history.replaceState(history.state, '', location.pathname + location.search + lastHash);
+        askLeave(target);
+        return true;
+      };
+      window.addEventListener('beforeunload', function warn(e) {
+        if (!root.isConnected || !root.querySelector('[data-es-page]')) { window.removeEventListener('beforeunload', warn); return; }
+        if (!allowLeave && touchedSecs.size) { e.preventDefault(); e.returnValue = ''; }
+      });
+
+      const jumpHtml = '<div class="es-jumpbar"><div class="es-jumpin"><span class="es-jump-l" id="es-jump-l">Jump to</span>' +
+        '<div class="es-dd"><button type="button" class="es-dd-btn" id="es-dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="es-dd-list" aria-labelledby="es-jump-l es-dd-btn"><span class="es-dd-cur"></span><svg class="es-dd-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+        '<ul class="es-dd-list" id="es-dd-list" role="listbox" aria-labelledby="es-jump-l" hidden>' +
+        DEFS.map((d, n) => '<li role="presentation"><button type="button" role="option" data-go="' + d.key + '" aria-selected="false"><span class="es-dd-n">' + (n + 1) + '</span>' + d.label + '</button></li>').join('') +
+        '</ul></div><span class="es-unsaved" role="status" hidden>Unsaved changes</span></div></div>';
+      // Joe: on iPad and desktop the same jump control sits at the top right of the header, level with the title, and docks as a sticky chip while scrolling. Mobile keeps the full-width bar.
+      let sideJump = false;
+      try { sideJump = window.matchMedia('(min-width:769px)').matches; } catch (e) {}
+      root.innerHTML = '<div class="es-page" data-es-page>' +
+        (sideJump ? '<div class="es-stick">' + jumpHtml + '</div>' : '') +
+        (sideJump ? '<div class="es-toprow"><div class="es-toptext">' : '') + '<header class="es-head"><p class="es-eyebrow">Edit your ad</p><h1 class="es-title"></h1>' +
+        '<p class="es-sub">Change as many sections as you like. Any Save button saves everything you changed, in one go. Switching section from the menu saves first.</p>' +
+        (opts.viewId ? '<a class="es-view" href="#/car/' + esc(opts.viewId) + '">View ad</a>' : '') + '</header>' +
+        (sideJump ? '</div><div class="es-topjump" aria-hidden="true"></div></div>' : '') +
+        (sideJump ? '' : jumpHtml) +
+        DEFS.map((d, n) => '<section class="es-sec" data-es="' + d.key + '" id="es-' + d.key + '" tabindex="-1" aria-labelledby="es-' + d.key + '-title">' +
+          '<h2 class="es-h" id="es-' + d.key + '-title"><span class="es-n" aria-hidden="true">' + (n + 1) + '</span>' + d.label + '</h2>' +
+          '<div class="es-body"></div>' +
+          '<p class="ask-err es-err" id="es-' + d.key + '-err" role="alert"></p>' +
+          '<div class="es-foot"><button type="button" class="btn es-save" data-save="' + d.key + '">' + d.btn + '</button><span class="es-status" role="status" aria-live="polite"></span></div></section>').join('') +
+        '<section class="es-sec es-final" data-es="all"><h2 class="es-h">Done editing?</h2><p class="es-hint">Every Save button saves all your changes, in every section. This saves them and takes you back to your ads.</p>' +
+        '<p class="ask-err es-err" role="alert"></p>' +
+        '<div class="es-foot"><button type="button" class="btn es-all" id="es-all">' + esc(submitLabel) + '</button><a class="btn es-back" href="#/garage/ads">Back to my ads</a></div></section></div>';
+
+      DEFS.forEach(mountSection);
+      paintTitle();
+      setCurrent(DEFS[0].key);
+      onCategory = () => {
+        const def = DEFS[1];
+        live(def).forEach(s => { try { if (s.read) s.read(); } catch (e) {} });
+        mountSection(def);
+        const picked = secEl('vehicle').querySelector('[data-choice="sec"][aria-pressed="true"]');
+        if (picked) picked.focus({preventScroll: true});
+      };
+
+      const page = root.querySelector('.es-page');
+      const dd = document.getElementById('es-dd-btn');
+      const menu = document.getElementById('es-dd-list');
+      const closeMenu = (refocus) => { menu.hidden = true; dd.setAttribute('aria-expanded', 'false'); if (refocus) dd.focus({preventScroll: true}); };
+      const openMenu = () => {
+        menu.hidden = false;
+        dd.setAttribute('aria-expanded', 'true');
+        (menu.querySelector('[aria-selected="true"]') || menu.querySelector('[data-go]')).focus({preventScroll: true});
+      };
+      dd.onclick = () => { if (menu.hidden) openMenu(); else closeMenu(false); };
+      menu.addEventListener('click', async e => {
+        const b = e.target.closest('[data-go]');
+        if (!b) return;
+        closeMenu(false);
+        // Switching section saves any unsaved changes first. If that fails we stay where we are.
+        if (touchedSecs.size) {
+          const r = await persist({host: current, quiet: true});
+          if (!r.ok) { flash(r.error || 'Could not save that. Try again in a moment.', 'error'); return; }
+          if (!r.none) flash('Saved');
+        }
+        goTo(b.dataset.go);
+      });
+      menu.addEventListener('keydown', e => {
+        const items = [...menu.querySelectorAll('[data-go]')];
+        const at = items.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); items[Math.min(items.length - 1, at + 1)].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); items[Math.max(0, at - 1)].focus(); }
+        else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+        else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+        else if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
+        else if (e.key === 'Tab') closeMenu(false);
+      });
+      dd.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); openMenu(); } else if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); closeMenu(true); } });
+      document.addEventListener('pointerdown', function away(e) {
+        if (!page.isConnected) { document.removeEventListener('pointerdown', away); return; }
+        if (!menu.hidden && !e.target.closest('.es-dd')) closeMenu(false);
+      });
+      root.querySelectorAll('[data-save]').forEach(b => { b.onclick = () => { onSave(b.dataset.save); }; });
+      document.getElementById('es-all').onclick = () => { finish(); };
+      const touched = e => {
+        const sec = e.target.closest && e.target.closest('.es-sec');
+        if (!sec || sec.dataset.es === 'all' || sectionBusy) return;
+        errHost = sec;
+        if (e.type === 'click' && !e.target.closest('button, [data-choice], .ask-photos')) return;
+        if (e.target.closest('.es-save')) return;
+        touchedSecs.add(sec.dataset.es);
+        setStatus(sec.dataset.es, 'Unsaved changes', 'dirty');
+        paintUnsaved();
+      };
+      page.addEventListener('input', touched);
+      page.addEventListener('change', touched);
+      page.addEventListener('keydown', e => { if (e.target.closest && e.target.closest('.ask-photo') && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Delete', 'Backspace'].includes(e.key)) touched(e); });
+      page.addEventListener('click', touched);
+      page.addEventListener('focusin', e => { const sec = e.target.closest && e.target.closest('.es-sec'); if (sec) errHost = sec; });
+      window.addEventListener('scroll', spyHandler, {passive: true});
+      window.addEventListener('resize', spyHandler);
+      requestAnimationFrame(() => {
+        offset();
+        if (opts && opts.startAt === 'photos') {
+          goTo('photos', true);
+          const drop = document.getElementById('ask-drop');
+          if (drop) drop.classList.add('is-photo-target');
+        }
+      });
+    }
+
+    if (sectioned) { startSections(); return; }
     const openAtPhotos = !!(opts && opts.startAt === 'photos' && steps[i] && steps[i].id === 'photos');
     root.innerHTML = `<div class="ask">
       <div class="ask-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="1" aria-label="Listing progress"><span></span></div>

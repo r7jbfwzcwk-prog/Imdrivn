@@ -2165,7 +2165,10 @@ const ListingStore = {
     if (error) throw new Error(dbMessage(error));
     return data || null;
   },
-  async update(id, listing) {
+  // BB-146: pass changed (list of field names) to write ONLY those columns. Without it every column is written, as before.
+  async update(id, listing, changed) {
+    const only = Array.isArray(changed) ? new Set(changed) : null;
+    const has = (...k) => !only || k.some(x => only.has(x));
     if (!sb) throw new Error('Accounts are offline right now. Try again in a moment.');
     await Auth.ready;
     if (!Auth.user) throw new Error('Sign in to update your ad.');
@@ -2192,7 +2195,7 @@ const ListingStore = {
     if (!current.data) throw new Error('You can only edit your own ad.');
     if (current.data.status !== 'active') throw new Error('Only live ads can be edited.');
     const existing = current.data.photos || [];
-    const resolved = await resolveListingPhotos(uid, incoming, existing);
+    const resolved = has("photos") ? await resolveListingPhotos(uid, incoming, existing) : { next: existing, fresh: [] };
     const next = resolved.next;
     const fresh = resolved.fresh;
     const row = {
@@ -2212,21 +2215,26 @@ const ListingStore = {
       vin: spec.vin,
       photos: next
     };
-    const updated = await sb.from('listings').update(row).eq('id', id).eq('user_id', uid).eq('status', 'active').select('id').maybeSingle();
+    if (only) {
+      const place = ['suburb', 'state', 'postcode', 'lat', 'lng'];
+      const cols = { mode: ['sec'], kms: ['km'], description: ['desc'], suburb: place, state: place, postcode: place, lat: place, lng: place, cylinders: ['cylinders', 'induction', 'sec'], induction: ['cylinders', 'induction', 'sec'], turbo: ['induction', 'sec'], supercharged: ['induction', 'sec'] };
+      Object.keys(row).forEach(k => { if (!(cols[k] || [k]).some(x => only.has(x))) delete row[k]; });
+    }
+    const updated = !Object.keys(row).length ? { data: { id } } : await sb.from('listings').update(row).eq('id', id).eq('user_id', uid).eq('status', 'active').select('id').maybeSingle();
     if (updated.error || !updated.data) {
       if (fresh.length) await sb.storage.from('listing-photos').remove(fresh);
       if (updated.error) throw new Error(dbMessage(updated.error));
       throw new Error('Could not update that ad. You can only edit your own.');
     }
-    const drop = existing.filter(item => item && !next.some(path => path === item || listingPhotoPath(item) === path)).map(item => {
+    const drop = !has("photos") ? [] : existing.filter(item => item && !next.some(path => path === item || listingPhotoPath(item) === path)).map(item => {
       const path = listingPhotoPath(item);
       return path && path.split('/')[0] === uid ? path : '';
     }).filter(Boolean);
     if (drop.length) await sb.storage.from('listing-photos').remove(drop.concat(drop.map(coverPath).filter(Boolean)));
-    if (next.length) ensureCover(next[0], incoming[0]);
-    await saveListingContact(id, uid, email, mobile);
-    await PrivateDetails.save({ fullName: listing.name, state: listing.state });
-    noteVehicleName(listing.make, listing.model);
+    if (has("photos") && next.length) ensureCover(next[0], incoming[0]);
+    if (has("email", "phone")) await saveListingContact(id, uid, email, mobile);
+    if (has("name", "state")) await PrivateDetails.save({ fullName: listing.name, state: listing.state });
+    if (has("make", "model")) noteVehicleName(listing.make, listing.model);
     this.cache.delete(id);
     return this.get(id);
   },

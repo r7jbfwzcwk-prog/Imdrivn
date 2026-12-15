@@ -4362,3 +4362,113 @@ body.is-lanes .lanes-head .cars-online b{color:#c9b27a;font-weight:500;letter-sp
 .inbox-row .inbox-photo.shot{align-self:stretch;width:auto;height:auto;aspect-ratio:4/3}
 .inbox-row .inbox-photo>img,.inbox-row .inbox-photo .photo-soon{width:100%;height:100%}
 }
+
+/* BB-146: edit ad page, sections + jump menu + per-section Save. Only exists on the edit page (.es-page). */
+.es-page{--es-gold:#d9a441;max-width:760px;margin:0 auto;padding:18px 16px 40px;color:var(--c-text)}
+.es-head{margin:0 0 14px}
+.es-eyebrow{margin:0 0 6px;color:var(--es-gold);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase}
+.es-title{margin:0 0 6px;font-family:var(--font-body);font-style:normal;text-transform:none;font-weight:600;letter-spacing:-.02em;font-size:clamp(1.35rem,4.6vw,2rem);line-height:1.15}
+.es-sub{margin:0;color:var(--c-muted);font-size:.92rem;line-height:1.45;max-width:36rem}
+.es-view{display:inline-block;margin-top:8px;color:var(--es-gold);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid rgba(217,164,65,.5)}
+.es-jumpbar{position:sticky;top:var(--es-top,0px);z-index:15;margin:0 -16px 16px;padding:8px 16px;background:rgba(0,0,0,.94);border-bottom:1px solid #26262a}
+.es-jumpin{display:flex;align-items:center;gap:10px}
+.es-jump-l{flex:0 0 auto;color:var(--c-muted);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase}
+.es-dd{position:relative;flex:1 1 auto;min-width:0}
+.es-dd-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:0 12px;border:1px solid var(--es-gold);border-radius:10px;background:#0c0c0d;color:var(--c-text);font:600 .92rem/1 var(--font-body);cursor:pointer;text-align:left}
+.es-dd-btn:focus-visible,.es-dd-list button:focus-visible{outline:2px solid var(--es-gold);outline-offset:2px}
+.es-dd-cur{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.es-dd-chev{flex:0 0 auto;width:18px;height:18px;fill:none;stroke:var(--es-gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.es-dd-btn[aria-expanded=true] .es-dd-chev{transform:rotate(180deg)}
+.es-dd-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:16;margin:0;padding:6px;list-style:none;max-height:min(60vh,420px);overflow-y:auto;border:1px solid var(--es-gold);border-radius:12px;background:#0c0c0d;box-shadow:0 18px 40px rgba(0,0,0,.7)}
+.es-dd-list[hidden]{display:none}
+.es-dd-list button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--c-text);font:500 .95rem/1.2 var(--font-body);text-align:left;cursor:pointer}
+.es-dd-list button[aria-selected=true]{color:var(--es-gold);background:#17140d}
+@media (hover:hover) and (pointer:fine){.es-dd-list button:hover{background:#17140d;color:var(--es-gold)}}
+.es-dd-n{flex:0 0 22px;height:22px;display:grid;place-items:center;border:1px solid #3a3a3f;border-radius:50%;color:var(--c-muted);font-size:.7rem}
+.es-dd-list button[aria-selected=true] .es-dd-n{border-color:var(--es-gold);color:var(--es-gold)}
+.es-sec{scroll-margin-top:calc(var(--es-top,0px) + 76px);margin:0 0 18px;padding:18px 16px;border:1px solid var(--c-line);border-radius:14px;background:var(--c-surface)}
+.es-sec:focus{outline:none}
+.es-sec:focus-visible{outline:2px solid var(--es-gold);outline-offset:3px}
+.es-h{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-family:var(--font-body);font-style:normal;text-transform:none;font-weight:600;letter-spacing:-.01em;font-size:1.2rem;line-height:1.2}
+.es-n{flex:0 0 26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--es-gold);color:#000;font-size:.78rem;font-weight:700}
+.es-block+.es-block{margin-top:22px;padding-top:18px;border-top:1px solid #222226}
+.es-q{margin:0 0 4px;color:var(--c-text);font-size:1rem;font-weight:600}
+.es-hint{margin:0 0 12px;color:var(--c-muted);font-size:.9rem;line-height:1.4;max-width:38rem}
+.es-hint:empty{display:none}
+.es-page .ask-input{font-size:1.15rem}
+.es-page .ask-area{font-size:1.05rem}
+.es-page .ask-choices{grid-template-columns:1fr 1fr}
+.es-page .ask-choice{min-height:72px;padding:12px}
+.es-page .ask-choice-k{font-size:1.05rem}
+.es-page .ask-choice[aria-pressed=true]{border-color:var(--es-gold);box-shadow:0 0 0 1px var(--es-gold),0 0 22px rgba(217,164,65,.16)}
+.es-page .ask-states button[aria-pressed=true]{border-color:var(--es-gold);background:var(--es-gold);color:#000}
+.es-page .ask-input:focus,.es-page .ask-affix:focus-within,.es-page .ask-headfield:focus-within{border-color:var(--es-gold);border-bottom-color:var(--es-gold)}
+.es-err{min-height:0;margin:10px 0 0}
+.es-err:empty{display:none}
+.es-foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid #222226}
+.es-page .btn.es-save,.es-page .btn.es-all{background:var(--es-gold);border-color:var(--es-gold);color:#000;font-weight:700;min-height:48px}
+.es-page .btn.es-save:disabled,.es-page .btn.es-all:disabled{opacity:.6;cursor:default}
+.es-page .btn.es-back{min-height:48px}
+.es-status{color:var(--c-muted);font-size:.85rem;min-height:1.2em}
+.es-status.is-ok{color:var(--es-gold);font-weight:600}
+.es-status.is-ok::before{content:"\2713\00a0"}
+.es-status.is-dirty::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--es-gold);vertical-align:middle}
+.es-final{border-style:dashed}
+@media (prefers-reduced-motion:reduce){.es-dd-chev{transition:none}}
+@media (max-width:768px){
+  .es-page{padding:12px 12px 24px}
+  .es-jumpbar{margin:0 -12px 14px;padding:8px 12px}
+  .es-sec{padding:16px 14px;border-radius:12px}
+  .es-foot{flex-direction:column;align-items:stretch;gap:10px}
+  .es-foot .btn{width:100%}
+  .es-status{text-align:center}
+  .es-page .ask-choices{grid-template-columns:1fr}
+  .es-page .ask-choice{min-height:56px}
+  .es-sec{scroll-margin-top:calc(var(--es-top,0px) + 68px)}
+}
+@media (min-width:769px) and (max-width:1199px){
+  .es-page{max-width:700px;padding:22px 24px 48px}
+  .es-jumpbar{margin:0 -24px 18px;padding:10px 24px}
+  .es-dd{flex:0 1 340px}
+  .es-sec{padding:22px 24px}
+  .es-foot .btn.es-save{min-width:240px}
+}
+@media (min-width:1200px){
+  .es-page{max-width:860px;padding:28px 24px 64px}
+  .es-jumpbar{margin:0 0 20px;padding:10px 0;border-radius:0}
+  .es-dd{flex:0 1 360px}
+  .es-sec{padding:26px 28px}
+  .es-h{font-size:1.3rem}
+  .es-foot .btn.es-save{min-width:260px}
+}
+
+.es-unsaved{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;color:var(--es-gold);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.es-unsaved[hidden]{display:none}
+.es-unsaved::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--es-gold)}
+.es-dialog{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72)}
+.es-dialog-card{width:min(440px,100%);padding:22px 20px;border:1px solid #d9a441;border-radius:14px;background:#0c0c0d;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+.es-dialog-card h2{margin:0 0 8px;font-family:var(--font-body);font-style:normal;text-transform:none;font-weight:600;letter-spacing:-.01em;font-size:1.2rem}
+.es-dialog-card p{margin:0 0 10px;color:var(--c-muted);font-size:.95rem;line-height:1.45}
+.es-dialog-acts{display:grid;gap:10px;margin-top:14px}
+.es-dialog-acts .btn{width:100%;min-height:48px}
+.es-dialog .btn.es-save{background:#d9a441;border-color:#d9a441;color:#000;font-weight:700}
+@media (max-width:768px){.es-unsaved{font-size:0;gap:0}.es-unsaved::before{width:10px;height:10px}}
+
+/* BB-146 v2: iPad and desktop only. Jump menu sits top right of the edit header, level with the title, and stays there as a sticky chip while scrolling. Mobile markup and CSS unchanged by this. */
+@media (min-width:769px){
+  .es-toprow{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:24px;align-items:start}
+  .es-toptext{grid-column:1}
+  .es-topjump{grid-column:2}
+  .es-stick{position:sticky;top:calc(var(--es-top,0px) + 8px);height:0;z-index:15}
+  .es-stick .es-jumpbar{position:absolute;right:0;top:0;width:300px;margin:22px 0 0;padding:6px;background:rgba(0,0,0,.94);border:0;border-radius:12px}
+  .es-stick .es-jumpin{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+  .es-stick .es-jump-l{padding-left:2px}
+  .es-stick .es-dd{position:relative;flex:0 0 auto;width:100%}
+  .es-stick .es-dd-btn{background:#0c0c0d}
+  .es-stick .es-dd-list{left:auto;right:0;width:100%}
+  .es-stick .es-unsaved{justify-content:flex-end;padding-right:2px}
+}
+@media (min-width:769px) and (max-width:1199px){
+  .es-toprow{grid-template-columns:minmax(0,1fr) 270px;column-gap:18px}
+  .es-stick .es-jumpbar{width:270px;margin-top:20px}
+}
