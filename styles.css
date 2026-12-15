@@ -4288,3 +4288,50 @@ body.is-lanes .lanes-head .cars-online b{color:#c9b27a;font-weight:500;letter-sp
 .inbox-row .inbox-photo.shot{align-self:stretch;width:auto;height:auto;aspect-ratio:4/3}
 .inbox-row .inbox-photo>img,.inbox-row .inbox-photo .photo-soon{width:100%;height:100%}
 }
+
+/* BB-144: small X on the left of the verify-your-email bar (all widths; tablet and desktop rules are in their own blocks below). */
+#verify-banner .verify-banner-x{display:none}
+@media(max-width:768px){
+  #verify-banner{gap:8px;padding-left:4px;max-width:calc(100vw - 20px);font-size:.8rem}
+  #verify-banner .verify-banner-x{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:30px;height:30px;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:#b9b9b9;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #verify-banner .verify-banner-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+}
+
+/* BB-144 verify prompt page: tablet (769-1199) and desktop (1200+) kept as separate blocks. Phone uses the existing .auth-gate rules. */
+@media(min-width:769px) and (max-width:1199px){
+  .wrap.form.auth.verify-gate{max-width:520px;justify-content:flex-start;padding:56px 24px 24px}
+  .verify-gate .auth-gate-head{align-items:center}
+  .verify-gate .auth-gate-head h1{font-size:1.8rem;line-height:1.15}
+  .verify-gate #verify-gate-close{display:inline-flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;padding:0;border:0;border-radius:0;background:transparent;color:#d9a441;cursor:pointer}
+  .verify-gate #verify-gate-close svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .verify-gate .auth-gate-body{align-items:flex-start;gap:14px;padding-top:28px}
+  .verify-gate .auth-gate-mark{display:grid;place-items:center;width:58px;height:58px;border:1px solid rgba(217,164,65,.4);border-radius:50%;color:#d9a441}
+  .verify-gate .auth-gate-mark svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+  .verify-gate .auth-gate-body .muted{font-size:1.05rem;line-height:1.4}
+  .verify-gate .auth-gate-body .btn.solid{width:100%;min-height:48px;height:48px}
+}
+@media(min-width:1200px){
+  .wrap.form.auth.verify-gate{max-width:520px;justify-content:flex-start;padding:56px 24px 24px}
+  .verify-gate .auth-gate-head{align-items:center}
+  .verify-gate .auth-gate-head h1{font-size:1.8rem;line-height:1.15}
+  .verify-gate #verify-gate-close{display:inline-flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;padding:0;border:0;border-radius:0;background:transparent;color:#d9a441;cursor:pointer}
+  .verify-gate #verify-gate-close svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .verify-gate .auth-gate-body{align-items:flex-start;gap:14px;padding-top:28px}
+  .verify-gate .auth-gate-mark{display:grid;place-items:center;width:58px;height:58px;border:1px solid rgba(217,164,65,.4);border-radius:50%;color:#d9a441}
+  .verify-gate .auth-gate-mark svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+  .verify-gate .auth-gate-body .muted{font-size:1.05rem;line-height:1.4}
+  .verify-gate .auth-gate-body .btn.solid{width:100%;min-height:48px;height:48px}
+}
+
+/* BB-144 tablet (769-1199): same X on the left of the verify bar as mobile. */
+@media(min-width:769px) and (max-width:1199px){
+  #verify-banner{gap:8px;padding-left:6px}
+  #verify-banner .verify-banner-x{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:30px;height:30px;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:#b9b9b9;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #verify-banner .verify-banner-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+}
+/* BB-144 desktop (1200+): same X on the left of the verify bar as mobile. */
+@media(min-width:1200px){
+  #verify-banner{gap:8px;padding-left:6px}
+  #verify-banner .verify-banner-x{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:30px;height:30px;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:#b9b9b9;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #verify-banner .verify-banner-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+}
