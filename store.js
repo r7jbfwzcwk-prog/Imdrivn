@@ -884,6 +884,18 @@ const Auth = {
   },
   async oauth(provider, extra) {
     if (document.documentElement.classList.contains('is-auth-return') && !(document.getElementById('auth-return') && document.getElementById('auth-return').classList.contains('is-error'))) return;
+    // One sign-in at a time. A second tap would make a new PKCE code verifier and break the first one on return.
+    if (this._oauthBusy) return;
+    this._oauthBusy = true;
+    let leaving = false;
+    try {
+      leaving = await this._oauthStart(provider, extra);
+    } finally {
+      if (!leaving) this._oauthBusy = false;
+      else setTimeout(() => { this._oauthBusy = false; }, 15000);
+    }
+  },
+  async _oauthStart(provider, extra) {
     const options = { redirectTo: location.origin + location.pathname, skipBrowserRedirect: true };
     if (provider === 'apple') options.scopes = 'name email';
     const { data, error } = await sb.auth.signInWithOAuth({ provider, options });
@@ -903,7 +915,7 @@ const Auth = {
       clearPendingOauthTerms();
       throw new Error('Could not reach the sign-in service. Try again.');
     }
-    if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) { location.assign(data.url); return; }
+    if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) { location.assign(data.url); return true; }
     let body = {};
     try { body = await res.json(); } catch (e) {}
     if (!res.ok) {
@@ -912,6 +924,7 @@ const Auth = {
       throw new Error(authMessage({ message: body.msg || body.message || body.error_description || '' }, provider));
     }
     location.assign(data.url);
+    return true;
   },
   async updatePassword(password) {
     const { error } = await sb.auth.updateUser({ password });
@@ -1313,6 +1326,7 @@ const ContactMessage = {
 };
 Auth._resolveEntry = () => {};
 Auth.entryReady = new Promise(resolve => { Auth._resolveEntry = resolve; });
+addEventListener('pageshow', e => { if (e.persisted) Auth._oauthBusy = false; });
 Auth.ready = Auth.init();
 Auth.authReturn = (/[?&](code|token_hash)=/.test(bootSearch) || /access_token/.test(bootHash)) && !Auth.recovery && !oauthErrorMessage;
 Auth.emailLinkReturn = !!Auth.authReturn && !bootOauth;
