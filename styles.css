@@ -4274,3 +4274,10 @@ body.is-lanes .lanes-head .cars-online b{color:#c9b27a;font-weight:500;letter-sp
 
 /* BB-142: keep line breaks typed in the ad description, all widths. */
 .detail .ad-desc{white-space:pre-line}
+/* BB-141: feed tiles show Auto/Manual with a small H-pattern gearbox icon on the right of the price row, above the username. Engine size line removed. */
+/* BB-141 desktop 1200+ */
+@media(min-width:1200px){.post .price-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.post .price-line .card-trans{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:.3em;color:#c8c8cc;font-size:.8rem;line-height:1.3;white-space:nowrap}.post .price-line .card-trans .card-trans-ico{width:1.05em;height:1.05em;flex:none;display:block}}
+/* BB-141 tablet/iPad 769-1199 */
+@media(min-width:769px) and (max-width:1199px){.post .price-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.post .price-line .card-trans{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:.3em;color:#c8c8cc;font-size:.8rem;line-height:1.3;white-space:nowrap}.post .price-line .card-trans .card-trans-ico{width:1.05em;height:1.05em;flex:none;display:block}}
+/* BB-141 mobile <=768 */
+@media(max-width:768px){.post .price-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.post .price-line .card-trans{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:.3em;color:#c8c8cc;font-size:.8rem;line-height:1.3;white-space:nowrap}.post .price-line .card-trans .card-trans-ico{width:1.05em;height:1.05em;flex:none;display:block}}
