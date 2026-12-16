@@ -1489,26 +1489,54 @@ const ListFlow = (() => {
         const esc = e => { if (e.key === 'Escape') { e.preventDefault(); out(); } };
         document.addEventListener('keydown', esc);
         dlg.querySelector('[data-d="stay"]').onclick = out;
-        dlg.querySelector('[data-d="leave"]').onclick = () => { allowLeave = true; out(); location.hash = target; };
+        dlg.querySelector('[data-d="leave"]').onclick = () => { allowLeave = true; out(); if (pending && pending.go) pending.go(); else location.hash = target; };
         dlg.querySelector('[data-d="save"]').onclick = async () => {
           const r = await persist({host: DEFS[0].key, quiet: true});
-          if (r.ok) { allowLeave = true; out(); location.hash = target; }
+          if (r.ok) { allowLeave = true; out(); if (pending && pending.go) pending.go(); else location.hash = target; }
           else { dlg.querySelector('#es-dlg-err').textContent = r.error || 'Could not save.'; }
         };
         dlg.querySelector('[data-d="stay"]').focus();
       }
+      // Round 4: every way of leaving the edit page (links, logo, bottom bar, View ad, any route change, browser Back) is caught here.
+      let pending = null;
+      const pageAlive = () => root.isConnected && !!root.querySelector('[data-es-page]');
       window.__leaveGuard = () => {
-        if (!root.isConnected || !root.querySelector('[data-es-page]')) { window.__leaveGuard = null; return false; }
+        if (!pageAlive()) { window.__leaveGuard = null; return false; }
         if (allowLeave || location.hash === lastHash) return false;
-        if (!unsavedNow()) return false;
+        if (!unsavedNow()) { lastHash = location.hash; return false; }
         const target = location.hash;
         history.replaceState(history.state, '', location.pathname + location.search + lastHash);
+        pending = {go: () => { location.hash = target; }};
         askLeave(target);
         return true;
       };
+      // Show the page the edit was opened from. With no page of our own behind it (deep link), go to My ads.
+      function returnToOpener() {
+        allowLeave = true;
+        let inapp = false;
+        try { inapp = sessionStorage.getItem('imdrivn_inapp') === '1'; } catch (e) {}
+        if (!inapp && history.length <= 2) {
+          if (location.hash !== '#/garage/ads') location.hash = '#/garage/ads'; else if (typeof route === 'function') route();
+          return;
+        }
+        if (typeof route === 'function') route();
+      }
+      // One extra history entry while editing, so Back lands on it and we can ask before leaving.
+      try { history.pushState({esSentinel: 1}, '', location.href); } catch (e) {}
+      window.addEventListener('popstate', function backGuard() {
+        if (!pageAlive()) { window.removeEventListener('popstate', backGuard); return; }
+        if (allowLeave) return;
+        if (history.state && history.state.esSentinel) return;
+        // Back was pressed. The edit page sits on top of the page it was opened from (same entry), so go back to that page, not past it.
+        if (!unsavedNow()) { returnToOpener(); return; } // nothing unsaved: no prompt
+        // Put the extra entry back and ask.
+        try { history.pushState({esSentinel: 1}, '', location.href); } catch (e) {}
+        pending = {go: () => { allowLeave = true; history.back(); setTimeout(returnToOpener, 60); }};
+        askLeave(location.hash);
+      });
       window.addEventListener('beforeunload', function warn(e) {
         if (!root.isConnected || !root.querySelector('[data-es-page]')) { window.removeEventListener('beforeunload', warn); return; }
-        if (!allowLeave && touchedSecs.size) { e.preventDefault(); e.returnValue = ''; }
+        if (!allowLeave && unsavedNow()) { e.preventDefault(); e.returnValue = ''; }
       });
 
       const jumpHtml = '<div class="es-jumpbar"><div class="es-jumpin"><span class="es-jump-l" id="es-jump-l">Jump to</span>' +
@@ -1528,9 +1556,7 @@ const ListFlow = (() => {
           '<p class="ask-err es-err" id="es-' + d.key + '-err" role="alert"></p>' +
           '<div class="es-foot"><button type="button" class="btn es-save" data-save="' + d.key + '">' + d.btn + '</button><span class="es-status" role="status" aria-live="polite"></span>' +
           '<span class="es-pn"><button type="button" class="es-pn-b" data-prev>Previous</button><button type="button" class="es-pn-b" data-next>Next</button></span></div></section>').join('') +
-        '<section class="es-sec es-final" data-es="all"><h2 class="es-h">Done editing?</h2><p class="es-hint">Every Save button saves all your changes, in every section. This saves them and takes you back to your ads.</p>' +
-        '<p class="ask-err es-err" role="alert"></p>' +
-        '<div class="es-foot"><button type="button" class="btn es-all" id="es-all">' + esc(submitLabel) + '</button><a class="btn es-back" href="#/garage/ads">Back to my ads</a></div></section></div>';
+'</div>';
 
       DEFS.forEach(mountSection);
       paintTitle();
@@ -1576,7 +1602,6 @@ const ListFlow = (() => {
         if (!menu.hidden && !e.target.closest('.es-dd')) closeMenu(false);
       });
       root.querySelectorAll('[data-save]').forEach(b => { b.onclick = () => { onSave(b.dataset.save); }; });
-      document.getElementById('es-all').onclick = () => { finish(); };
       const touched = e => {
         const sec = e.target.closest && e.target.closest('.es-sec');
         if (!sec || sec.dataset.es === 'all' || sectionBusy) return;
