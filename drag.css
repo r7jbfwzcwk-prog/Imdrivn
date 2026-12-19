@@ -1,33 +1,743 @@
+/* IM DRIVN drag. Mobile first, then tablet (769 to 1219) and desktop (1220 up) each set on their own. */
+.drag-page,.drag-page *{box-sizing:border-box}
 .drag-page{max-width:960px;margin:0 auto;padding:12px 12px 96px;color:#f2f2f2}
-.drag-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+.drag-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:8px}
 .drag-top h1{margin:0;font-size:1.4rem;letter-spacing:.08em;text-transform:uppercase}
-.drag-cash{margin:0;color:#d9a441;font-size:.85rem}
+.drag-top .eyebrow{margin:0}
+.drag-top-r{display:flex;align-items:center;gap:8px}
+.drag-cash{margin:0;color:#d9a441;font-size:.95rem;font-weight:700}
+.drag-sound{min-height:32px;padding:0 10px;border:1px solid #2a2a2e;border-radius:999px;background:#0c0c0e;color:#9a9aa2;font:600 .68rem/1 var(--font-body,sans-serif);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.drag-sound.is-on{border-color:#d9a441;color:#d9a441}
 .drag-stage{position:relative;background:#000;border:1px solid #d9a441;border-radius:12px;overflow:hidden}
-.drag-stage canvas{display:block;width:100%;height:280px;background:#050505;touch-action:none}
-.drag-hud{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;font-size:.78rem;color:#d9a441}
-.drag-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 10px 10px}
-.drag-controls button{min-height:52px;border:1px solid #d9a441;border-radius:10px;background:#000;color:#d9a441;font:600 .85rem/1 var(--font-body,sans-serif);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.drag-stage canvas{display:block;width:100%;height:clamp(220px,40vh,300px);background:#050505;touch-action:none}
+.drag-controls{display:grid;grid-template-columns:1fr;gap:8px;padding:10px;background:#050505;border-top:1px solid #1a1a1d}
+.drag-page.is-racing .drag-controls{grid-template-columns:1fr auto 1.25fr}
+.drag-page.is-racing .drag-controls:not(:has(.drag-nos:not([hidden]))){grid-template-columns:1fr 1.25fr}
+.drag-controls button{min-height:56px;border:1px solid #d9a441;border-radius:10px;background:#000;color:#d9a441;font:700 .85rem/1 var(--font-body,sans-serif);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+.drag-controls button[hidden]{display:none}
+.drag-controls .drag-go{background:#d9a441;color:#111}
+.drag-controls .drag-gas{order:3;min-height:76px;font-size:1rem}
+.drag-controls .drag-shift{order:1;min-height:76px}
+.drag-controls .drag-nos{order:2;min-width:64px;min-height:76px;border-color:#5b8cff;color:#8fb0ff}
+.drag-controls .drag-nos.is-used{opacity:.35}
 .drag-controls button.is-down,.drag-controls button.is-on{background:#d9a441;color:#111}
-.drag-controls button.is-miss{border-color:#e5242b;color:#e5242b;background:#000}
-.drag-controls:has(button[hidden]){grid-template-columns:1fr}
-.drag-trans{display:flex;gap:8px;margin-top:12px}
-.drag-trans button{min-height:40px;padding:0 14px;border:1px solid #2a2a2e;border-radius:8px;background:#0c0c0e;color:#f2f2f2;font:600 .75rem/1 var(--font-body,sans-serif);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.drag-controls .drag-shift.is-auto{border-color:#2a2a2e;color:#6b6b72}
+.drag-trans{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.drag-trans span{color:#9a9aa2;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
+.drag-trans button{min-height:36px;padding:0 14px;border:1px solid #2a2a2e;border-radius:8px;background:#0c0c0e;color:#f2f2f2;font:600 .75rem/1 var(--font-body,sans-serif);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 .drag-trans button.is-on{border-color:#d9a441;color:#d9a441}
-.drag-ups{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
-.drag-ups button{min-height:44px;border:1px solid #2a2a2e;border-radius:8px;background:#0c0c0e;color:#f2f2f2;text-align:left;padding:6px 8px;cursor:pointer}
-.drag-ups button span{display:block;color:#d9a441;font-size:.72rem;margin-top:2px}
+.drag-keys{display:none;color:#6b6b72;font-size:.72rem;font-style:normal}
+.drag-read{min-height:2.8em;margin:10px 0 0;font-size:.9rem;line-height:1.45}
+.drag-slip{margin-top:10px;border:1px solid #2a2a2e;border-radius:12px;background:#0c0c0e;overflow:hidden}
+.drag-slip-h{padding:10px 12px;border-bottom:1px solid #2a2a2e}
+.drag-slip-h b{display:block;font-size:1rem}
+.drag-slip-h span{display:block;color:#9a9aa2;font-size:.8rem;margin-top:2px}
+.drag-slip-h.is-win b{color:#d9a441}
+.drag-slip-h.is-lose b{color:#f2f2f2}
+.drag-slip table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
+.drag-slip th,.drag-slip td{padding:5px 12px;text-align:right;border-bottom:1px solid #161618}
+.drag-slip th:first-child{text-align:left;color:#9a9aa2;font-weight:500}
+.drag-slip thead th{color:#d9a441;font-weight:600;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.drag-slip tbody tr:last-child th,.drag-slip tbody tr:last-child td{border-bottom:0}
+.drag-side{margin-top:14px}
+.drag-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.drag-tabs button{min-height:42px;border:1px solid #2a2a2e;border-radius:8px;background:#0c0c0e;color:#9a9aa2;font:600 .74rem/1 var(--font-body,sans-serif);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.drag-tabs button.is-on{border-color:#d9a441;color:#d9a441}
+.drag-panel{margin-top:10px}
+.drag-panel-h h2{margin:0 0 4px;font-size:1rem}
+.drag-panel-h p{margin:0 0 10px;color:#9a9aa2;font-size:.82rem}
+.drag-sub{margin:14px 0 6px;font-size:.82rem}
+.drag-ladder{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.drag-rival{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 10px;border:1px solid #2a2a2e;border-radius:10px;background:#0c0c0e;color:#f2f2f2;text-align:left;cursor:pointer}
+.drag-rival.is-on{border-color:#d9a441}
+.drag-rival:disabled{opacity:.45;cursor:default}
+.drag-rival-n{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid #2a2a2e;display:grid;place-items:center;font-size:.75rem;color:#9a9aa2}
+.drag-rival.is-beaten .drag-rival-n{border-color:#d9a441;color:#d9a441}
+.drag-rival-b{flex:1;min-width:0}
+.drag-rival-b b{display:block;font-size:.92rem}
+.drag-rival-b b em{font-style:normal;color:#e5242b;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;margin-left:4px}
+.drag-rival-b span{display:block;color:#9a9aa2;font-size:.74rem;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drag-rival-b .drag-rival-p{color:#d9a441}
+.drag-tag{flex:none;font-style:normal;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;padding:4px 7px;border-radius:999px;border:1px solid #2a2a2e;color:#6b6b72}
+.drag-tag.is-win{border-color:#d9a441;color:#d9a441}
+.drag-tag.is-next{background:#d9a441;border-color:#d9a441;color:#111}
+.drag-wide{width:100%;min-height:48px;border:1px solid #d9a441;border-radius:10px;background:#000;color:#d9a441;font:700 .8rem/1 var(--font-body,sans-serif);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.drag-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.drag-stats div{padding:10px;border:1px solid #2a2a2e;border-radius:10px;background:#0c0c0e}
+.drag-stats b{display:block;color:#d9a441;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.drag-stats span{display:block;color:#9a9aa2;font-size:.7rem;margin-top:2px}
+.drag-pick{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.drag-car{min-height:62px;border:1px solid #2a2a2e;border-radius:10px;background:#0c0c0e;color:#f2f2f2;text-align:left;padding:8px 10px;cursor:pointer}
+.drag-car.is-on{border-color:#d9a441}
+.drag-car.is-locked b{color:#c9c9cf}
+.drag-car:disabled{opacity:.45;cursor:default}
+.drag-car b{display:block;font-size:.9rem}
+.drag-car span{display:block;color:#9a9aa2;font-size:.7rem;margin-top:2px}
+.drag-car .drag-best{color:#d9a441}
+.drag-swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle;font-style:normal;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.drag-ups{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.drag-ups button{min-height:58px;border:1px solid #2a2a2e;border-radius:8px;background:#0c0c0e;color:#f2f2f2;text-align:left;padding:7px 9px;cursor:pointer}
+.drag-ups button b{display:block;font-size:.85rem}
 .drag-ups button:disabled{opacity:.55;cursor:default}
-.drag-pick button.is-locked{opacity:.8}
-.drag-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.drag-pick button{min-height:64px;border:1px solid #2a2a2e;border-radius:10px;background:#0c0c0e;color:#f2f2f2;text-align:left;padding:8px 10px;cursor:pointer}
-.drag-pick button.is-on{border-color:#d9a441}
-.drag-pick b{display:block;font-size:.95rem}
-.drag-pick span{display:block;color:#9a9aa2;font-size:.72rem;margin-top:2px}
-.drag-swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
-.drag-read{min-height:3.2em;margin:10px 0 0;font-size:.92rem}
-.drag-actions{display:flex;gap:8px;margin-top:8px}
-.drag-actions button{min-height:44px;padding:0 16px;border:1px solid #d9a441;border-radius:8px;background:#d9a441;color:#111;font:600 .8rem/1 var(--font-body,sans-serif);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
-@media(min-width:800px){
-  .drag-stage canvas{height:380px}
-  .drag-pick{grid-template-columns:repeat(4,1fr)}
+.drag-pips{display:flex;gap:3px;margin:4px 0 3px}
+.drag-pips i{flex:1;height:4px;border-radius:2px;background:#26262b}
+.drag-pips i.is-on{background:#d9a441}
+.drag-up-c{display:block;color:#d9a441;font-size:.68rem}
+.drag-controls .drag-go.is-pink{background:#e5242b;border-color:#e5242b;color:#fff}
+.drag-chap{margin-bottom:14px}
+.drag-chap-k{margin:0;color:#d9a441;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase}
+.drag-chap h3{margin:2px 0 2px;font-size:.92rem}
+.drag-chap-p{margin:0 0 8px;color:#9a9aa2;font-size:.78rem}
+.drag-chap.is-locked h3{color:#6b6b72}
+.drag-rival-w{display:flex;flex-direction:column;gap:4px;min-width:0}
+.drag-pink{align-self:flex-end;min-height:34px;padding:0 12px;border:1px solid #e5242b;border-radius:8px;background:#0c0c0e;color:#ff6b70;font:700 .68rem/1 var(--font-body,sans-serif);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.drag-pink.is-on{background:#e5242b;color:#fff}
+.drag-modes{display:grid;gap:6px}
+.drag-mode{width:100%;min-height:62px;padding:9px 11px;border:1px solid #2a2a2e;border-radius:10px;background:#0c0c0e;color:#f2f2f2;text-align:left;cursor:pointer}
+.drag-mode.is-on{border-color:#d9a441}
+.drag-mode b{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.92rem}
+.drag-mode span{display:block;color:#9a9aa2;font-size:.76rem;margin-top:3px}
+.drag-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.drag-how{margin-top:12px;padding:10px 12px;border:1px solid #1a1a1d;border-radius:10px}
+.drag-how h3{margin:0 0 6px;font-size:.82rem;color:#d9a441}
+.drag-how p{margin:0 0 6px;color:#9a9aa2;font-size:.78rem;line-height:1.45}
+.drag-dyno{border:1px solid #2a2a2e;border-radius:10px;background:#0c0c0e;overflow:hidden}
+.drag-dyno canvas{display:block;width:100%;height:140px}
+.drag-dyno-r{padding:8px 10px}
+.drag-dyno-r p{margin:0 0 6px;font-size:.8rem}
+.drag-gears{display:flex;flex-wrap:wrap;gap:4px 10px;color:#9a9aa2;font-size:.72rem!important;font-variant-numeric:tabular-nums}
+.drag-final{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
+.drag-final span{text-align:center;color:#d9a441;font-size:.74rem}
+.drag-final button{min-height:38px;padding:0 12px;border:1px solid #2a2a2e;border-radius:8px;background:#050505;color:#f2f2f2;font:600 .72rem/1 var(--font-body,sans-serif);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.drag-final button:disabled{opacity:.4;cursor:default}
+.drag-paints{display:flex;flex-wrap:wrap;gap:8px}
+.drag-paint{width:34px;height:34px;border-radius:50%;border:2px solid #2a2a2e;cursor:pointer;padding:0}
+.drag-paint.is-on{border-color:#d9a441;box-shadow:0 0 0 2px #050505 inset}
+.drag-livs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.drag-liv{min-height:36px;padding:0 12px;border:1px solid #2a2a2e;border-radius:999px;background:#0c0c0e;color:#f2f2f2;font:600 .72rem/1 var(--font-body,sans-serif);cursor:pointer}
+.drag-liv.is-on{border-color:#d9a441;color:#d9a441}
+.drag-sell{margin-top:14px;width:100%;min-height:44px;border:1px solid #4a2224;border-radius:10px;background:#0c0c0e;color:#ff6b70;font:600 .74rem/1 var(--font-body,sans-serif);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+@media(max-width:768px){
+  .drag-page.is-racing .drag-trans{opacity:.5;pointer-events:none}
 }
+@media(min-width:769px) and (max-width:1219px){
+  .drag-page{max-width:900px;padding:16px 20px 110px}
+  .drag-top h1{font-size:1.7rem}
+  .drag-stage canvas{height:380px}
+  .drag-controls{padding:12px}
+  .drag-controls button{min-height:64px}
+  .drag-controls .drag-gas,.drag-controls .drag-shift,.drag-controls .drag-nos{min-height:84px}
+  .drag-side{margin-top:18px}
+  .drag-ladder{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .drag-pick{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .drag-ups{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .drag-modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .drag-dyno{display:grid;grid-template-columns:1.2fr 1fr}
+  .drag-dyno canvas{height:100%;min-height:150px}
+  .drag-slip table{font-size:.86rem}
+}
+@media(min-width:1220px){
+  .drag-page{max-width:1180px;padding:20px 24px 80px}
+  .drag-top h1{font-size:1.9rem}
+  .drag-main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+  .drag-stage canvas{height:440px}
+  .drag-controls{padding:12px}
+  .drag-controls button{min-height:56px}
+  .drag-controls .drag-gas,.drag-controls .drag-shift,.drag-controls .drag-nos{min-height:64px}
+  .drag-keys{display:inline}
+  .drag-trans em{margin-left:auto}
+  .drag-side{margin-top:0;position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-x:hidden;overflow-y:auto;padding-right:2px;min-width:0}
+  .drag-ups button:hover:not(:disabled),.drag-car:hover:not(:disabled),.drag-rival:hover:not(:disabled){border-color:#6b5a2e}
+}
+.drag-est{margin:8px 0 0!important;color:#9a9aa2;font-size:.74rem!important;line-height:1.4}
+.drag-est b{color:#d9a441}
+.drag-trans .drag-tree{margin-left:4px}
+.drag-badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.drag-badge{padding:8px 10px;border:1px solid #1a1a1d;border-radius:10px;background:#0a0a0c;opacity:.55}
+.drag-badge.is-on{border-color:#6b5a2e;opacity:1}
+.drag-badge b{display:block;font-size:.78rem;color:#f2f2f2}
+.drag-badge.is-on b{color:#d9a441}
+.drag-badge i{display:block;font-style:normal;color:#9a9aa2;font-size:.7rem;margin-top:2px}
+@media(min-width:769px) and (max-width:1219px){.drag-badges{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Phase 4: immersive race view. Phones and desktop only, tablet keeps the panel layout. */
+.drag-fullread{display:none}
+.drag-fullkeys{display:none}
+@media(max-width:768px),(min-width:1220px),(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  html.drag-full-lock,html.drag-full-lock body{overflow:hidden;overscroll-behavior:none}
+  .drag-page.is-full .drag-stage{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;height:100dvh;z-index:200;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;background:#000;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);will-change:transform}
+  .drag-page.is-full .drag-stage canvas{flex:1 1 auto;height:auto;min-height:0}
+  .drag-page.is-full .drag-fullread{display:block;flex:0 0 auto;margin:0;padding:8px 14px;min-height:2.9em;background:#050505;border-top:1px solid #1a1a1d;color:#b4b4ba;font:500 .82rem/1.35 var(--font-body,sans-serif);overflow:hidden}
+  .drag-page.is-full .drag-controls{flex:0 0 auto;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+}
+@media(max-width:768px){
+  .drag-page.is-full .drag-controls{min-height:34vh;min-height:34dvh;grid-template-rows:minmax(0,1fr);gap:10px;padding:10px 10px calc(14px + env(safe-area-inset-bottom))}
+  .drag-page.is-full .drag-controls button{min-height:0;height:100%;border-radius:16px;font-size:1rem}
+  .drag-page.is-full .drag-controls .drag-gas{font-size:1.2rem}
+  .drag-page.is-full .drag-controls .drag-go{font-size:.95rem}
+}
+@media(min-width:1220px){
+  .drag-page.is-full .drag-controls{min-height:132px;grid-template-rows:minmax(0,1fr);gap:14px;padding:16px max(16px,calc(50vw - 520px)) calc(18px + env(safe-area-inset-bottom))}
+  .drag-page.is-full .drag-controls button{min-height:0;height:100%;border-radius:14px;font-size:1rem}
+  .drag-page.is-full .drag-fullread{text-align:center;padding:10px max(16px,calc(50vw - 520px))}
+}
+@media(max-width:768px),(min-width:1220px),(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .drag-page.is-full.is-done .drag-fullread::after{content:" Tap the track to go back.";color:#d9a441}
+}
+@media(max-width:768px),(min-width:1220px),(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .drag-page.is-full::before{content:"";position:fixed;top:0;left:0;right:0;bottom:0;z-index:199;background:#000;animation:dragFullIn .3s ease-out}
+}
+@keyframes dragFullIn{from{opacity:0}to{opacity:1}}
+/* Phase 4: portraits, scenes, tracks, gear sliders, career */
+.drag-face{display:block;flex:none}
+.drag-rival-f{position:relative;flex:none;width:40px;height:40px}
+.drag-rival-f i{position:absolute;right:-4px;bottom:-3px;min-width:17px;height:17px;padding:0 3px;border-radius:9px;background:#050505;border:1px solid #2a2a2e;color:#9a9aa2;font:600 .62rem/15px var(--font-body,sans-serif);font-style:normal;text-align:center}
+.drag-rival.is-beaten .drag-rival-f i{border-color:#d9a441;color:#d9a441}
+.drag-rival.is-locked .drag-rival-f .drag-face{filter:grayscale(1) brightness(.45)}
+.drag-scene{position:absolute;top:0;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:14px;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.92) 55%);animation:dragFullIn .25s ease-out}
+.drag-scene[hidden]{display:none}
+.drag-scene-in{display:flex;align-items:flex-end;gap:12px;min-width:0}
+.drag-scene-in.is-you{flex-direction:row-reverse;text-align:right}
+.drag-scene-in.is-story .drag-scene-b{border-color:#d9a441;background:rgba(217,164,65,.08)}
+.drag-scene-b{flex:1;min-width:0;padding:12px 14px;border:1px solid #2a2a2e;border-radius:14px;background:#0c0c0e}
+.drag-scene-n{margin:0 0 4px;color:#d9a441;font:700 .72rem/1.2 var(--font-body,sans-serif);letter-spacing:.12em;text-transform:uppercase}
+.drag-scene-t{margin:0;color:#f2f2f2;font:500 .98rem/1.45 var(--font-body,sans-serif)}
+.drag-scene-btns{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.drag-scene-c{margin-right:auto;color:#6b6b72;font-size:.72rem}
+.drag-scene-btns button{min-height:44px;padding:0 18px;border:1px solid #2a2a2e;border-radius:10px;background:#050505;color:#f2f2f2;font:700 .78rem/1 var(--font-body,sans-serif);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.drag-scene-btns button.is-go{background:#d9a441;border-color:#d9a441;color:#111}
+.drag-slip-h.has-face{display:flex;align-items:center;gap:10px}
+.drag-slip-w{flex:1;min-width:0}
+.drag-slip-h .drag-slip-w span{display:block}
+.drag-slip-k{display:block;color:#6b6b72;font-size:.7rem;font-style:normal;margin-top:4px}
+.drag-slip-h.has-face .drag-slip-k{margin-top:0;align-self:flex-start;text-align:right;max-width:34%}
+.drag-tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.drag-trk{min-width:0;min-height:58px;padding:8px 10px;border:1px solid #2a2a2e;border-radius:10px;background:#0c0c0e;color:#f2f2f2;text-align:left;cursor:pointer}
+.drag-trk.is-on{border-color:#d9a441;background:rgba(217,164,65,.06)}
+.drag-trk b{display:block;font-size:.84rem}
+.drag-trk span{display:block;color:#9a9aa2;font-size:.72rem;margin-top:3px;line-height:1.3}
+.drag-note{margin:6px 0 12px;color:#6b6b72;font-size:.72rem;line-height:1.4}
+.drag-gearset{margin-top:10px;padding:10px;border:1px solid #1a1a1d;border-radius:10px;background:#050505;min-width:0}
+.drag-gearset-h{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.drag-gearset-h b{font-size:.82rem;color:#f2f2f2}
+.drag-gearset-h span{flex:1;color:#6b6b72;font-size:.7rem}
+.drag-gearset-h button{min-height:32px;padding:0 10px;border:1px solid #2a2a2e;border-radius:8px;background:#000;color:#f2f2f2;font:600 .68rem/1 var(--font-body,sans-serif);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.drag-gearset-h button:disabled{opacity:.4;cursor:default}
+.drag-gear-r{display:grid;grid-template-columns:18px minmax(0,1fr) 132px;align-items:center;gap:8px;min-height:36px}
+.drag-gear-r span{color:#d9a441;font-weight:700;font-size:.8rem;text-align:center}
+.drag-gear-r input{width:100%;min-width:0;accent-color:#d9a441;height:28px;margin:0}
+.drag-gear-r em{font-style:normal;color:#9a9aa2;font-size:.7rem;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#drag-gearchart{display:block;width:100%;height:120px;margin-top:8px;border-radius:8px}
+.drag-stats-c{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.drag-bests{border:1px solid #1a1a1d;border-radius:10px;overflow:hidden}
+.drag-bests-r{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));gap:4px;padding:7px 10px;border-top:1px solid #1a1a1d;font-size:.74rem;font-variant-numeric:tabular-nums;color:#f2f2f2}
+.drag-bests-r span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drag-bests-r span+span{text-align:right}
+.drag-bests-r.is-h{border-top:0;background:#0c0c0e;color:#9a9aa2;font-size:.66rem;letter-spacing:.04em}
+.drag-lbt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.drag-lbt button{min-height:36px;padding:0 4px;border:1px solid #2a2a2e;border-radius:8px;background:#050505;color:#9a9aa2;font:600 .7rem/1.1 var(--font-body,sans-serif);cursor:pointer}
+.drag-lbt button.is-on{border-color:#d9a441;color:#d9a441}
+.drag-lb-h{margin:8px 0 4px;color:#d9a441;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase}
+.drag-lb-e{margin:4px 0;color:#6b6b72;font-size:.74rem;line-height:1.4}
+.drag-lb-l{list-style:none;margin:0;padding:0;border:1px solid #1a1a1d;border-radius:10px}
+.drag-lb-l li{display:flex;align-items:center;gap:8px;padding:7px 10px;border-top:1px solid #1a1a1d;min-width:0}
+.drag-lb-l li:first-child{border-top:0}
+.drag-lb-n{flex:none;width:20px;color:#d9a441;font-weight:700;font-size:.8rem}
+.drag-lb-w{flex:1;min-width:0}
+.drag-lb-w b{display:block;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drag-lb-w i{display:block;font-style:normal;color:#6b6b72;font-size:.68rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drag-lb-t{flex:none;color:#f2f2f2;font-weight:700;font-variant-numeric:tabular-nums;font-size:.86rem}
+.drag-lb-l button{flex:none;min-height:30px;padding:0 8px;border:1px solid #2a2a2e;border-radius:8px;background:#000;color:#d9a441;font:600 .66rem/1 var(--font-body,sans-serif);cursor:pointer}
+@media(max-width:768px){
+  .drag-scene{padding:12px}
+  .drag-scene .drag-face{width:60px;height:60px}
+  .drag-scene-t{font-size:.92rem}
+  .drag-gear-r{grid-template-columns:18px minmax(0,1fr) 118px}
+}
+.drag-gearset-k{margin:10px 0 0;color:#6b6b72;font-size:.7rem;line-height:1.35}
+.drag-gear-r em{text-align:right}
+.drag-back{position:absolute;left:8px;top:64px;z-index:4;min-height:36px;padding:0 14px;border:1px solid #2a2a2e;border-radius:18px;background:rgba(5,5,6,.85);color:#f2f2f2;font:600 .72rem/1 var(--font-body,sans-serif);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.drag-back[hidden]{display:none}
+@media(max-width:768px),(min-width:1220px),(max-height:500px) and (orientation:landscape) and (pointer:coarse){.drag-page.is-full .drag-back{top:calc(64px + env(safe-area-inset-top))}}
+.drag-replay{display:block;width:calc(100% - 20px);min-height:44px;margin:4px 10px 10px;border:1px solid #2a2a2e;border-radius:10px;background:#050505;color:#d9a441;font:700 .76rem/1 var(--font-body,sans-serif);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.drag-controls button.is-hint{animation:dragHint 1s ease-in-out infinite}
+@keyframes dragHint{0%,100%{box-shadow:0 0 0 0 rgba(217,164,65,.0)}50%{box-shadow:0 0 0 6px rgba(217,164,65,.45)}}
+@media(prefers-reduced-motion:reduce){.drag-controls button.is-hint{animation:none;box-shadow:0 0 0 3px rgba(217,164,65,.5)}}
+.drag-show{display:block;width:100%;height:150px;margin:0 0 10px;border:1px solid #1a1a1d;border-radius:12px;background:#050505}
+@media(min-width:1220px){.drag-show{height:170px}}
+/* Phase 5: phones turned sideways. Gas on the right edge, Launch and Shift on the left edge, the strip in the middle. */
+@media(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .drag-page.is-full .drag-stage{display:grid;grid-template-columns:minmax(104px,19vw) minmax(0,1fr) minmax(116px,22vw);grid-template-rows:minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .drag-page.is-full .drag-stage canvas{grid-column:2;grid-row:1;height:100%;min-height:0}
+  .drag-page.is-full .drag-fullread{grid-column:2;grid-row:2;min-height:0;padding:5px 10px;font-size:.72rem;white-space:nowrap;text-overflow:ellipsis}
+  .drag-page.is-full .drag-controls{display:contents}
+  .drag-page.is-full .drag-controls button{min-height:0;height:auto;margin:8px;border-radius:16px;font-size:.95rem}
+  .drag-page.is-full .drag-controls .drag-shift{grid-column:1;grid-row:1 / span 2}
+  .drag-page.is-full .drag-controls:has(.drag-nos:not([hidden])) .drag-shift{grid-row:1}
+  .drag-page.is-full .drag-controls .drag-gas{grid-column:3;grid-row:1 / span 2;font-size:1.1rem}
+  .drag-page.is-full .drag-controls .drag-nos{grid-column:1;grid-row:2;align-self:end;height:64px;margin-top:0;position:relative;z-index:2}
+  .drag-page.is-full.is-done .drag-controls .drag-go,.drag-page.is-full .drag-controls .drag-go{grid-column:1 / span 3;grid-row:2;height:56px}
+  .drag-page.is-full.is-done .drag-fullread{display:none}
+.drag-fullkeys{display:none}
+  .drag-page.is-full .drag-back{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));left:calc(19vw + 10px)}
+}
+
+/* Phase 5: desktop keyboard hints (Enter gas, Space clutch, arrows shift, N nitrous). Mouse desktops only. */
+@media(min-width:1220px) and (hover:hover) and (pointer:fine){
+  .drag-page.is-kb.is-full .drag-fullkeys{display:flex;flex:0 0 auto;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:0;padding:7px 16px;background:#050505;border-top:1px solid #1a1a1d;color:#8d8d94;font:500 .78rem/1.3 var(--font-body,sans-serif)}
+  .drag-page.is-kb.is-full.is-done .drag-fullkeys{display:none}
+  .drag-fullkeys kbd,.drag-keys kbd{display:inline-block;min-width:1.6em;margin-right:5px;padding:1px 6px;border:1px solid #3a3a40;border-bottom-width:2px;border-radius:5px;background:#141417;color:#f2f2f2;font:600 .74rem/1.4 var(--font-body,sans-serif);text-align:center}
+  .drag-page.is-kb.is-full .drag-controls button{position:relative}
+  .drag-page.is-kb.is-full .drag-gas::after,.drag-page.is-kb.is-full .drag-shift::after,.drag-page.is-kb.is-full .drag-nos::after{position:absolute;top:8px;right:10px;padding:1px 6px;border:1px solid rgba(255,255,255,.28);border-radius:5px;font-size:.68rem;font-weight:600;letter-spacing:.02em;opacity:.8}
+  .drag-page.is-kb.is-full .drag-gas::after{content:"Enter"}
+  .drag-page.is-kb.is-full .drag-shift::after{content:"\2191  \2193"}
+  .drag-page.is-kb.is-full .drag-nos::after{content:"N"}
+  .drag-page.is-kb .drag-back::after{content:" (Esc)";opacity:.7}
+}
+
+/* v3 rebuild: tune tab, analyzer, setup sheet, part tiers, bracket dial, driver skill, slip grades */
+.drag-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.drag-tier{font-style:normal;font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-left:4px}
+.drag-ana{border:1px solid #6b5a2e;border-radius:12px;background:linear-gradient(180deg,#141108,#0a0a0b);padding:12px;margin:4px 0 6px}
+.drag-ana-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.drag-ana-h b{color:#d9a441;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+.drag-ana-h span{color:#9a9aa2;font-size:.72rem}
+.drag-ana-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.drag-ana-n div{background:#050505;border:1px solid #2a2a2e;border-radius:8px;padding:8px}
+.drag-ana-n b{display:block;color:#f2f2f2;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.drag-ana-n div:first-child b{color:#d9a441}
+.drag-ana-n span{display:block;color:#9a9aa2;font-size:.66rem;margin-top:2px}
+.drag-ana-s{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:10px 0 0;font-size:.72rem;color:#9a9aa2}
+.drag-ana-s b{color:#f2f2f2;margin-right:4px}
+.drag-ana-s span{border:1px solid #2a2a2e;border-radius:999px;padding:3px 8px;color:#d9a441;font-variant-numeric:tabular-nums}
+.drag-ana-s i{font-style:normal;color:#6b6b72;margin-right:4px}
+.drag-knobs{display:grid;grid-template-columns:1fr;gap:8px}
+.drag-knob{display:block;border:1px solid #2a2a2e;border-radius:10px;background:#0c0c0e;padding:9px 11px}
+.drag-knob.is-lock{opacity:.55}
+.drag-knob-h{display:flex;justify-content:space-between;align-items:baseline}
+.drag-knob-h b{color:#f2f2f2;font-size:.82rem}
+.drag-knob-h em{font-style:normal;color:#d9a441;font-size:.78rem;font-variant-numeric:tabular-nums}
+.drag-knob input{width:100%;accent-color:#d9a441;margin:8px 0 4px}
+.drag-knob-k{display:flex;justify-content:space-between;gap:10px;color:#6b6b72;font-size:.66rem}
+.drag-knob-k i{font-style:normal}
+.drag-knob-k i:last-child{text-align:right}
+.drag-nosmode{border:1px solid #2a2a2e;border-radius:10px;background:#0c0c0e;padding:9px 11px;margin-top:8px}
+.drag-nosmode.is-lock{opacity:.55}
+.drag-nosmode b{display:block;color:#f2f2f2;font-size:.82rem}
+.drag-nosmode div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0 6px}
+.drag-nosmode button{min-height:36px;border:1px solid #2a2a2e;border-radius:8px;background:#050505;color:#9a9aa2;font:600 .7rem/1 var(--font-body,sans-serif);cursor:pointer}
+.drag-nosmode button.is-on{border-color:#5aa9ff;color:#5aa9ff}
+.drag-nosmode span{color:#6b6b72;font-size:.66rem}
+.drag-dial{border:1px solid #d9a441;border-radius:10px;background:#0c0b07;padding:10px;margin:-2px 0 2px}
+.drag-dial p{margin:0 0 8px}
+.drag-dial p b{display:block;color:#d9a441;font-size:.8rem}
+.drag-dial p span{color:#9a9aa2;font-size:.7rem}
+.drag-dial-c{display:grid;grid-template-columns:auto auto 1fr auto auto;gap:5px;align-items:center}
+.drag-dial-c strong{text-align:center;color:#f2f2f2;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.drag-dial-c button{min-height:36px;padding:0 10px;border:1px solid #2a2a2e;border-radius:8px;background:#050505;color:#f2f2f2;font:600 .72rem/1 var(--font-body,sans-serif);cursor:pointer}
+.drag-dial-c .drag-dial-s{grid-column:1/-1;color:#d9a441;border-color:#6b5a2e}
+.drag-skill{border:1px solid #6b5a2e;border-radius:12px;background:linear-gradient(180deg,#141108,#0a0a0b);padding:12px;margin-bottom:6px}
+.drag-skill-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.drag-skill-h b{color:#d9a441;font-size:1.05rem;letter-spacing:.04em}
+.drag-skill-h span{color:#9a9aa2;font-size:.72rem}
+.drag-skill-bar{height:6px;border-radius:99px;background:#1a1a1d;margin:8px 0 2px;overflow:hidden}
+.drag-skill-bar i{display:block;height:100%;background:linear-gradient(90deg,#8a6a24,#d9a441)}
+.drag-gr{font-style:normal;font-weight:700}
+.drag-gr.is-P{color:#5aa9ff}.drag-gr.is-G{color:#19d35a}.drag-gr.is-E,.drag-gr.is-B,.drag-gr.is-S{color:#f5a300}.drag-gr.is-L,.drag-gr.is-R{color:#e5242b}
+.drag-chips{display:inline-flex;gap:3px}
+.drag-chips i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;background:#141416;font-size:.66rem}
+.drag-bo{color:#e5242b}
+.drag-rate{color:#d9a441}
+@media(max-width:768px){
+  .drag-tabs button{font-size:.66rem;letter-spacing:.04em}
+  .drag-ana-n{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:769px) and (max-width:1219px){
+  .drag-knobs{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:1220px){
+  .drag-tabs button{font-size:.7rem;letter-spacing:.06em}
+}
+
+
+.drag-ana-d{font-style:normal;font-weight:700;margin-left:4px}
+.drag-ana-d.is-up{color:#19d35a}.drag-ana-d.is-down{color:#e5242b}
+.drag-pull{width:100%;min-height:36px;margin-bottom:8px;border:1px solid #6b5a2e;border-radius:8px;background:#141108;color:#d9a441;font:600 .72rem/1 var(--font-body,sans-serif);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.drag-pull:disabled{opacity:.6;cursor:default}
+
+
+/* bracket ladder and trophy shelf */
+.drag-bktl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:1px solid #2a2a2e;border-radius:10px;background:#0a0a0b;padding:10px;margin:-2px 0 2px}
+.drag-bktl.is-empty{display:block}
+.drag-bktl.is-empty p{margin:0;color:#9a9aa2;font-size:.74rem}
+.drag-lad-c{display:flex;flex-direction:column;justify-content:space-around;gap:6px}
+.drag-lad-c>b{color:#6b6b72;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase}
+.drag-lad-m{border:1px solid #2a2a2e;border-radius:6px;overflow:hidden}
+.drag-lad-m span{display:block;padding:4px 6px;font-size:.7rem;color:#9a9aa2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drag-lad-m span+span{border-top:1px solid #1a1a1d}
+.drag-lad-m span.is-w{color:#d9a441;font-weight:700}
+.drag-lad-m span.is-l{color:#4a4a50;text-decoration:line-through}
+.drag-lad-m.is-now{border-color:#d9a441;box-shadow:0 0 0 1px rgba(217,164,65,.35)}
+.drag-lad-t{display:flex;align-items:center;gap:6px;color:#d9a441;font-weight:700;font-size:.8rem;margin-top:4px}
+.drag-lad-t i{font-style:normal;font-size:1.2rem}
+.drag-shelf{display:flex;flex-wrap:wrap;gap:6px}
+.drag-shelf span{display:inline-flex;align-items:center;gap:6px;border:1px solid #6b5a2e;border-radius:999px;padding:5px 10px;color:#d9a441;font-size:.72rem;background:#141108}
+.drag-shelf i{font-style:normal}
+
+
+/* Pedal controls (v3 rebuild): compact gas and clutch pedals, a gear stick and a NOS button. Pressed state follows touch and keys. */
+.drag-page .drag-controls button[hidden]{display:none!important}
+.drag-page.is-racing .drag-controls{display:flex;align-items:flex-end;justify-content:flex-start;gap:12px;min-height:0;padding:8px 14px 10px;background:linear-gradient(#0a0a0c,#020203);touch-action:none}
+.drag-page.is-racing .drag-controls button.drag-ped,.drag-page.is-racing .drag-controls button.drag-shift,.drag-page.is-racing .drag-controls button.drag-nos{position:relative;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#b4b4ba;font:700 .58rem/1 var(--font-body,sans-serif);letter-spacing:.14em;touch-action:none;animation:none}
+.drag-page.is-racing .drag-controls button.drag-clutch{order:1;width:var(--cl-w,66px);height:var(--cl-h,70px)}
+.drag-page.is-racing .drag-controls button.drag-shift{order:2;width:var(--sh-w,62px);height:var(--ped-h,78px)}
+.drag-page.is-racing .drag-controls button.drag-nos{order:3;margin-left:auto;width:var(--nos,56px);height:var(--ped-h,78px)}
+.drag-page.is-racing .drag-controls button.drag-gas{order:4;width:var(--ped-w,58px);height:var(--ped-h,78px)}
+.drag-ped-arm{position:absolute;top:-7px;left:50%;width:6px;height:12px;margin-left:-3px;border-radius:3px;background:linear-gradient(90deg,#3a3a40,#6a6a72,#3a3a40);transform-origin:50% 0;transition:transform .07s ease-out}
+.drag-ped-p{position:relative;display:block;width:100%;flex:1 1 auto;border:2px solid #55555e;border-radius:9px 9px 14px 14px;background:repeating-linear-gradient(180deg,#303036 0 3px,#121215 3px 7px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 5px 0 #000,0 7px 12px rgba(0,0,0,.7);transform-origin:50% 100%;transition:transform .07s ease-out,box-shadow .07s ease-out,filter .07s}
+.drag-gas .drag-ped-p{border-color:#d9a441;background:repeating-linear-gradient(180deg,#43392a 0 3px,#15120b 3px 7px)}
+.drag-clutch .drag-ped-p{border-radius:14px}
+.drag-page .drag-controls .drag-ped b,.drag-page .drag-controls .drag-shift b{display:block;color:#d9a441;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.drag-page .drag-controls .drag-clutch b{color:#b4b4ba}
+.drag-ped.is-down .drag-ped-p{transform:perspective(160px) rotateX(30deg) translateY(3px) scaleY(.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 0 #000;filter:brightness(1.3)}
+.drag-ped.is-down .drag-ped-arm{transform:scaleY(.7)}
+.drag-gas.is-down .drag-ped-p{border-color:#ffd27a;box-shadow:0 0 14px rgba(217,164,65,.6),0 1px 0 #000}
+.drag-clutch.is-down .drag-ped-p{border-color:#c9c9cf;box-shadow:0 0 12px rgba(242,242,242,.35),0 1px 0 #000}
+.drag-gate{position:relative;display:block;width:100%;flex:1 1 auto;border:2px solid #3a3a42;border-radius:12px;background:radial-gradient(circle at 50% 40%,#1f1f24,#09090b);box-shadow:inset 0 2px 6px rgba(0,0,0,.85)}
+.drag-gate::before{content:"";position:absolute;left:50%;top:14%;bottom:14%;width:4px;margin-left:-2px;border-radius:2px;background:#000;box-shadow:0 0 0 1px #2a2a30}
+.drag-stick{position:absolute;left:50%;bottom:20%;width:6px;height:42%;margin-left:-3px;border-radius:3px;background:linear-gradient(90deg,#5a5a62,#d4d4da,#5a5a62);transform-origin:50% 100%;transition:transform .1s ease-out}
+.drag-stick i{position:absolute;left:50%;top:-15px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe7ad,#d9a441 45%,#6e5019);color:#111;font:800 .82rem/30px var(--font-body,sans-serif);font-style:normal;letter-spacing:0;text-align:center;box-shadow:0 3px 6px rgba(0,0,0,.65)}
+.drag-shift:active .drag-stick{transform:translateY(-14%)}
+.drag-shift.is-kick .drag-stick{animation:dragKick .24s ease-out}
+@keyframes dragKick{0%{transform:none}35%{transform:translateY(-22%) rotate(-7deg)}100%{transform:none}}
+.drag-shift.is-on .drag-gate{border-color:#5aa9ff;box-shadow:inset 0 2px 6px rgba(0,0,0,.85),0 0 12px rgba(90,169,255,.5)}
+.drag-shift.is-on .drag-stick i{background:radial-gradient(circle at 35% 30%,#e0f0ff,#5aa9ff 45%,#1d4a99);box-shadow:0 0 16px rgba(90,169,255,.95)}
+.drag-page .drag-controls .drag-shift.is-auto{opacity:.5}
+.drag-nos-k{display:block;width:var(--nos,56px);height:var(--nos,56px);border:3px solid #5b8cff;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7aa2ff,#1d3487 55%,#070b1d);color:#eef3ff;font:800 .74rem/1 var(--font-body,sans-serif);letter-spacing:.06em;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #0a0a0c,0 0 0 5px #2a2a30,0 5px 10px rgba(0,0,0,.7);transition:transform .06s}
+.drag-nos:active .drag-nos-k{transform:scale(.9)}
+.drag-page .drag-controls .drag-nos.is-used{opacity:1}
+.drag-nos.is-used .drag-nos-k{filter:grayscale(1);opacity:.35}
+.drag-ped.is-hint .drag-ped-p,.drag-shift.is-hint .drag-gate{animation:dragHint 1s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.drag-ped.is-hint .drag-ped-p,.drag-shift.is-hint .drag-gate{animation:none;box-shadow:0 0 0 3px rgba(217,164,65,.5)}.drag-shift.is-kick .drag-stick{animation:none}}
+/* Phones, upright: small pedals, the rest of the screen is track */
+@media(max-width:768px){
+  .drag-page.is-racing .drag-controls,.drag-page.is-full.is-racing .drag-controls{min-height:0;gap:12px;padding:10px 16px calc(12px + env(safe-area-inset-bottom))}
+  .drag-page.is-racing .drag-controls{--ped-w:60px;--ped-h:80px;--cl-w:68px;--cl-h:70px;--sh-w:64px;--nos:58px}
+}
+/* iPad and tablets: touch pedals, a little larger */
+@media(min-width:769px) and (max-width:1219px){
+  .drag-page.is-racing .drag-controls{--ped-w:68px;--ped-h:92px;--cl-w:78px;--cl-h:80px;--sh-w:72px;--nos:64px;gap:16px;padding:12px 22px 14px}
+  .drag-page.is-racing .drag-controls button.drag-ped,.drag-page.is-racing .drag-controls button.drag-shift,.drag-page.is-racing .drag-controls button.drag-nos{font-size:.64rem}
+}
+/* Desktop: keys drive it, the pedals just show what the keys are doing */
+@media(min-width:1220px){
+  .drag-page.is-racing .drag-controls,.drag-page.is-full.is-racing .drag-controls{--ped-w:48px;--ped-h:62px;--cl-w:54px;--cl-h:54px;--sh-w:52px;--nos:46px;min-height:0;gap:18px;padding:10px max(16px,calc(50vw - 520px)) calc(12px + env(safe-area-inset-bottom))}
+  .drag-page.is-racing .drag-controls .drag-stick i{width:26px;height:26px;margin-left:-13px;top:-13px;line-height:26px;font-size:.74rem}
+}
+@media(min-width:1220px) and (hover:hover) and (pointer:fine){
+  .drag-page.is-kb.is-full.is-racing .drag-controls button::after{position:static;order:3;display:block;margin:0;padding:1px 5px;border:1px solid #3a3a40;border-bottom-width:2px;border-radius:5px;background:#141417;color:#b4b4ba;font:600 .6rem/1.2 var(--font-body,sans-serif);letter-spacing:.02em;opacity:1}
+  .drag-page.is-kb.is-full.is-racing .drag-controls button.drag-ped,.drag-page.is-kb.is-full.is-racing .drag-controls button.drag-shift,.drag-page.is-kb.is-full.is-racing .drag-controls button.drag-nos{height:calc(var(--ped-h) + 18px)}
+  .drag-page.is-kb.is-full .drag-clutch::after{content:"Space"}
+}
+/* Phones turned sideways: shifter over clutch on the left, NOS over gas on the right */
+@media(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .drag-page.is-full.is-racing .drag-stage{grid-template-columns:minmax(88px,15vw) minmax(0,1fr) minmax(88px,15vw);grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto}
+  .drag-page.is-full.is-racing .drag-stage canvas{grid-row:1 / span 2}
+  .drag-page.is-full.is-racing .drag-fullread{grid-row:3}
+  .drag-page.is-full.is-racing .drag-controls{display:contents;--ped-w:60px;--ped-h:80px;--cl-w:68px;--cl-h:66px;--sh-w:64px;--nos:56px}
+  .drag-page.is-full.is-racing .drag-controls button.drag-shift{grid-column:1;grid-row:1;align-self:end;justify-self:center;margin:6px 0}
+  .drag-page.is-full.is-racing .drag-controls button.drag-clutch{grid-column:1;grid-row:2 / span 2;align-self:end;justify-self:center;margin:6px 0 10px}
+  .drag-page.is-full.is-racing .drag-controls button.drag-nos{grid-column:3;grid-row:1;align-self:end;justify-self:center;margin:6px 0}
+  .drag-page.is-full.is-racing .drag-controls button.drag-gas{grid-column:3;grid-row:2 / span 2;align-self:end;justify-self:center;margin:6px 0 10px}
+  .drag-page.is-full.is-racing .drag-back{top:calc(8px + env(safe-area-inset-top));bottom:auto;left:calc(8px + env(safe-area-inset-left))}
+}
+
+.drag-page.is-racing .drag-controls .drag-nos[hidden] + button.drag-gas{margin-left:auto}
+
+/* Saved setups and the A/B dyno sheet */
+.drag-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.drag-slot{border:1px solid #2a2a2e;border-radius:10px;background:#0c0c0e;padding:10px 11px;display:flex;flex-direction:column;gap:5px}
+.drag-slot b{color:#f2f2f2;font-size:.84rem}
+.drag-slot b em{font-style:normal;color:#19d35a;font-size:.68rem;font-weight:600;margin-left:4px}
+.drag-slot.is-a{border-left:3px solid #d9a441}.drag-slot.is-b{border-left:3px solid #5aa9ff}
+.drag-slot.is-on{border-color:#3a3a40}
+.drag-slot p{margin:0;color:#9a9aa2;font-size:.74rem;line-height:1.35}
+.drag-slot p strong{color:#f2f2f2;font-size:.95rem}
+.drag-slot .drag-slot-s{font-size:.68rem;color:#6b6b72}
+.drag-slot-b{display:flex;gap:6px;margin-top:auto}
+.drag-slot-b button{flex:1;min-height:36px;border:1px solid #3a3a40;border-radius:8px;background:#050505;color:#d9a441;font:600 .72rem/1 var(--font-body,sans-serif);cursor:pointer}
+.drag-slot-b button:disabled{opacity:.4;cursor:default}
+.drag-cmp{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+.drag-cmp canvas{display:block;width:100%;height:150px;border:1px solid #1a1a1d;border-radius:10px;background:#050505}
+.drag-cmp-t{width:100%;margin-top:8px;border-collapse:collapse;font-size:.76rem}
+.drag-cmp-t th,.drag-cmp-t td{padding:6px 8px;border-bottom:1px solid #1a1a1d;text-align:right;color:#b4b4ba;font-weight:500}
+.drag-cmp-t th:first-child{text-align:left;color:#6b6b72}
+.drag-cmp-t thead th{color:#f2f2f2;font-weight:700}
+.drag-cmp-t thead th:nth-child(2){color:#d9a441}.drag-cmp-t thead th:nth-child(3){color:#5aa9ff}
+.drag-cmp-t td.is-w{color:#19d35a;font-weight:700}
+@media(min-width:769px) and (max-width:1219px){.drag-cmp{grid-template-columns:1fr 1fr}.drag-cmp canvas{height:170px}}
+@media(min-width:1220px){.drag-cmp{grid-template-columns:1fr 1fr}.drag-cmp canvas{height:170px}}
+
+.drag-page.is-replay .drag-controls,.drag-page.is-replay .drag-fullkeys{display:none!important}
+.drag-nos.is-live .drag-nos-k{border-color:#bcd2ff;box-shadow:0 0 0 3px #0a0a0c,0 0 0 5px #5b8cff,0 0 22px rgba(91,140,255,.9);animation:dragNosLive .3s ease-in-out infinite alternate}
+@keyframes dragNosLive{from{filter:brightness(1)}to{filter:brightness(1.45)}}
+@media(prefers-reduced-motion:reduce){.drag-nos.is-live .drag-nos-k{animation:none}}
+
+/* Toasts, jobs, livery shop, showroom reveal */
+.drag-toast{position:absolute;top:10px;left:50%;z-index:5;display:flex;align-items:center;gap:10px;max-width:min(92%,360px);padding:9px 14px 9px 10px;border:1px solid #d9a441;border-radius:12px;background:rgba(5,5,6,.94);box-shadow:0 10px 26px rgba(0,0,0,.6);color:#f2f2f2;font:600 .8rem/1.25 var(--font-body,sans-serif);transform:translate(-50%,-140%);opacity:0;transition:transform .26s cubic-bezier(.2,.9,.3,1.3),opacity .2s;pointer-events:none}
+.drag-toast.is-in{transform:translate(-50%,0);opacity:1}
+.drag-toast[hidden]{display:none}
+.drag-toast b{display:block;color:#d9a441;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase}
+.drag-toast i{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe7ad,#d9a441 50%,#6e5019);box-shadow:0 0 12px rgba(217,164,65,.6)}
+.drag-toast.is-job i{background:radial-gradient(circle at 35% 30%,#b6ffd0,#19d35a 50%,#0b5a2a);box-shadow:0 0 12px rgba(25,211,90,.6)}
+.drag-toast.is-car i,.drag-toast.is-paint i{background:radial-gradient(circle at 35% 30%,#d6ecff,#5aa9ff 50%,#1d4a99);box-shadow:0 0 12px rgba(90,169,255,.6)}
+.drag-page.is-full .drag-toast{top:calc(10px + env(safe-area-inset-top))}
+@media(prefers-reduced-motion:reduce){.drag-toast{transition:opacity .2s}}
+.drag-jobs{border:1px solid #2a2a2e;border-radius:12px;background:linear-gradient(#111114,#0a0a0c);padding:10px 12px;margin:0 0 12px}
+.drag-jobs-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:baseline}
+.drag-jobs-h b{color:#f2f2f2;font-size:.9rem}.drag-jobs-h span{color:#9a9aa2;font-size:.72rem}
+.drag-jobs ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px}
+.drag-jobs li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:.78rem;color:#d4d4da}
+.drag-job-p{grid-column:1 / span 2;grid-row:2;height:5px;border-radius:3px;background:#1d1d22;overflow:hidden}
+.drag-job-p i{display:block;height:100%;background:linear-gradient(90deg,#a07a30,#d9a441)}
+.drag-job-r{color:#9a9aa2;font-size:.7rem;white-space:nowrap}
+.drag-jobs li.is-done{color:#6b6b72}.drag-jobs li.is-done .drag-job-t{text-decoration:line-through}
+.drag-jobs li.is-done .drag-job-p i{background:#19d35a}.drag-jobs li.is-done .drag-job-r{color:#19d35a}
+.drag-liv.is-shop{border-style:dashed;color:#9a9aa2}
+.drag-liv em{display:block;margin-top:2px;font-style:normal;font-size:.66rem;color:#d9a441}
+.drag-show.is-reveal{animation:dragReveal 1.1s ease-out}
+@keyframes dragReveal{0%{filter:brightness(2.6) saturate(.2) blur(3px);transform:scale(.97)}45%{filter:brightness(1.4)}100%{filter:none;transform:none}}
+@media(prefers-reduced-motion:reduce){.drag-show.is-reveal{animation:none}}
+@media(max-width:768px){.drag-jobs li{font-size:.74rem}.drag-toast{font-size:.74rem}}
+@media(min-width:769px) and (max-width:1219px){.drag-jobs ul{gap:8px}}
+@media(min-width:1220px){.drag-jobs li{font-size:.8rem}}
+
+.drag-liv.is-shop{padding:5px 12px}
+
+.drag-meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-bottom:6px}
+.drag-meter span{display:flex;justify-content:space-between;color:#9a9aa2;font-size:.72rem}
+.drag-meter span b{color:#f2f2f2;font-weight:600}
+.drag-meter i{display:block;height:6px;margin-top:4px;border-radius:3px;background:#1d1d22;overflow:hidden}
+.drag-meter em{display:block;height:100%;background:linear-gradient(90deg,#a07a30,#d9a441)}
+.drag-badge b u{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:#2a2a2e;vertical-align:-1px}
+.drag-badge.is-on b u{background:radial-gradient(circle at 35% 30%,#ffe7ad,#d9a441 50%,#6e5019);box-shadow:0 0 8px rgba(217,164,65,.6)}
+@media(min-width:769px) and (max-width:1219px){.drag-meters{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1220px){.drag-meters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Round 4: livery sell back and name on the car (all layouts) */
+.drag-livsell{display:block;margin:8px 0 0;background:none;border:1px solid #3a3a40;color:#bdbdc4;border-radius:8px;padding:8px 12px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+.drag-plate{display:flex;align-items:center;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.drag-plate label{font:600 12px Inter,system-ui,sans-serif;color:#bdbdc4}
+.drag-plate input{width:9.5em;background:#0d0d10;border:1px solid #3a3a40;border-radius:8px;color:#fff;padding:8px 10px;font:800 15px Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.drag-plate input:focus{outline:2px solid #D9A441;outline-offset:1px}
+.drag-plate button{background:#D9A441;color:#111;border:0;border-radius:8px;padding:9px 14px;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
+
+/* Round 4: championship (all layouts) */
+.drag-champ{grid-column:1/-1;border:1px solid #2a2a30;border-radius:12px;padding:12px;background:#0d0d10;margin:4px 0}
+.drag-champ p{margin:8px 0 0;color:#bdbdc4;font:500 12px/1.5 Inter,system-ui,sans-serif}
+.drag-champ-r{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.drag-champ-r li{border:1px solid #2a2a30;border-radius:8px;padding:6px 4px;text-align:center;position:relative;background:linear-gradient(180deg,#15151a,#0d0d10)}
+.drag-champ-r li.is-coast{background:linear-gradient(180deg,#5b2c5a,#c25a3a)}
+.drag-champ-r li.is-outback{background:linear-gradient(180deg,#8a4a22,#c57a3c)}
+.drag-champ-r li.is-day{background:linear-gradient(180deg,#3d5f85,#8b7f63)}
+.drag-champ-r li.is-done{opacity:.6}
+.drag-champ-r li.is-now{border-color:#D9A441;box-shadow:0 0 0 1px #D9A441 inset}
+.drag-champ-r b{display:block;font:800 11px Inter,system-ui,sans-serif;color:#fff}
+.drag-champ-r span{display:block;font:600 9px Inter,system-ui,sans-serif;color:#e6e6ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drag-champ-r em{position:absolute;top:-6px;right:-4px;font:800 9px Inter,system-ui,sans-serif;font-style:normal;border-radius:6px;padding:1px 4px;background:#e5242b;color:#fff}
+.drag-champ-r em.is-w{background:#2fbf71;color:#04140a}
+.drag-champ-t{width:100%;border-collapse:collapse;margin-top:10px;font:600 13px Inter,system-ui,sans-serif}
+.drag-champ-t th{color:#8a8a92;font-size:11px;text-align:left;padding:4px 6px;border-bottom:1px solid #2a2a30}
+.drag-champ-t td{padding:6px;border-bottom:1px solid #1d1d22;color:#e6e6ea}
+.drag-champ-t td span{display:block;color:#8a8a92;font-size:11px;font-weight:500}
+.drag-champ-t td:last-child,.drag-champ-t th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.drag-champ-t tr.is-me td{color:#D9A441}
+.drag-champ-p b{color:#D9A441}
+
+/* Round 4: final boss cinematic intro card (all layouts) */
+.drag-scene.is-cine{background:radial-gradient(ellipse at 50% 55%,#1a1a22 0%,#050507 70%);justify-content:space-between;padding:0}
+.drag-cine{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;text-align:center}
+.drag-cine-bar{position:absolute;left:0;right:0;top:0;height:11%;background:#000;animation:dragCineBar .9s ease-out both}
+.drag-cine-bar.is-b{top:auto;bottom:0}
+.drag-cine-k{margin:0;font:700 11px Inter,system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#D9A441;animation:dragCineFade .8s .5s both}
+.drag-cine-stage{position:relative;width:min(78%,560px)}
+.drag-cine-car{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 18px rgba(0,0,0,.8));animation:dragCineCar 1.6s cubic-bezier(.2,.8,.2,1) .3s both}
+.drag-cine-glow{position:absolute;left:-10%;right:-10%;bottom:-8%;height:30%;background:radial-gradient(ellipse at center,rgba(120,190,255,.35),rgba(120,190,255,0) 70%);animation:dragCineFade 1.2s 1.2s both}
+.drag-cine-n{margin:4px 0 0;font:italic 900 clamp(34px,8vw,72px)/1 Inter,system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 24px rgba(120,190,255,.45);animation:dragCineName 1s 1.4s both}
+.drag-cine-s{margin:0;font:600 12px Inter,system-ui,sans-serif;color:#bdbdc4;animation:dragCineFade .8s 2s both}
+.drag-scene.is-cine .drag-scene-btns{padding:10px 14px 14px;position:relative;z-index:2}
+@keyframes dragCineBar{from{height:50%}to{height:11%}}
+@keyframes dragCineCar{from{transform:translateX(70%);opacity:0;filter:brightness(0)}60%{opacity:1}to{transform:none;opacity:1;filter:brightness(1) drop-shadow(0 18px 18px rgba(0,0,0,.8))}}
+@keyframes dragCineName{from{opacity:0;letter-spacing:.6em}to{opacity:1;letter-spacing:.06em}}
+@keyframes dragCineFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.drag-cine *{animation:none!important}}
+
+/* Round 4: keyboard focus rings (all layouts) */
+.drag-page button:focus-visible,.drag-page [tabindex]:focus-visible{outline:2px solid #D9A441;outline-offset:2px}
+
+/* Round 6: slip actions (all layouts) */
+.drag-slip-acts{display:flex;flex-wrap:wrap}
+.drag-slip-acts .drag-replay{flex:1 1 160px}
+
+/* Round 7: livery colour (all layouts) */
+.drag-livcol{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.drag-livcol span{font:600 12px Inter,system-ui,sans-serif;color:#bdbdc4;margin-right:4px}
+.drag-lc{width:26px;height:26px;border-radius:50%;border:2px solid #2a2a30;cursor:pointer;padding:0;box-shadow:0 0 0 1px rgba(255,255,255,.25) inset}
+.drag-lc.is-auto{background:#0d0d10;color:#bdbdc4;font:800 11px Inter,system-ui,sans-serif}
+.drag-lc.is-on{border-color:#D9A441;box-shadow:0 0 0 2px #D9A441}
+@media (max-width:768px){.drag-lc{width:32px;height:32px}}
+
+/* Round 9: championship series picker (shared base, phone tweak below) */
+.drag-series{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.drag-series-b{appearance:none;border:1px solid #2a2a30;background:#15151a;color:#e6e6ea;border-radius:999px;padding:7px 12px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.drag-series-b em{font-style:normal;font-weight:600;font-size:10px;color:#19d35a}
+.drag-series-b.is-on{border-color:#D9A441;color:#D9A441;box-shadow:0 0 0 1px #D9A441 inset}
+.drag-series-b.is-no{opacity:.55}
+.drag-series-b:focus-visible{outline:2px solid #D9A441;outline-offset:2px}
+.drag-champ p.drag-series-i{margin:0 0 10px}
+.drag-series-w{color:#ff8a1f;font-weight:700}
+.drag-champ p.drag-series-n{margin:0 0 8px;color:#D9A441;font:700 11px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+/* Round 9: Zero pink slip finale scene */
+.drag-slipx{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden;text-align:center;background:radial-gradient(ellipse at 50% 70%,rgba(255,90,170,.18),rgba(0,0,0,0) 60%)}
+.drag-slipx-row{display:flex;align-items:center;justify-content:center;gap:2%;width:min(96%,900px)}
+.drag-slipx-car{margin:0;flex:1 1 0;min-width:0;animation:dragCineFade .9s .3s both}
+.drag-slipx-car img{display:block;width:100%;height:auto;filter:drop-shadow(0 14px 14px rgba(0,0,0,.8))}
+.drag-slipx-car.is-them img{transform:scaleX(-1)}
+.drag-slipx-car figcaption{margin-top:4px;font:800 12px Inter,system-ui,sans-serif;color:#fff;letter-spacing:.04em}
+.drag-slipx-doc{position:relative;flex:0 0 auto;width:150px;padding:10px 10px 12px;border-radius:6px;background:linear-gradient(180deg,#ffd6ea,#ffb3d6);color:#3a0f24;box-shadow:0 10px 24px rgba(0,0,0,.6);transform:rotate(-3deg);display:flex;flex-direction:column;gap:2px;animation:dragSlipIn .8s .6s both}
+.drag-slipx-doc b{font:900 15px Inter,system-ui,sans-serif;letter-spacing:.12em}
+.drag-slipx-doc span{font:600 9px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.drag-slipx-doc em{font:italic 800 12px Inter,system-ui,sans-serif}
+.drag-slipx-doc i{font:600 10px Inter,system-ui,sans-serif;opacity:.7}
+.drag-slipx-sig{display:flex;justify-content:space-between;gap:6px;margin-top:6px}
+.drag-slipx-sig u{flex:1;text-decoration:none;border-top:1px solid rgba(58,15,36,.6);padding-top:2px;font:italic 600 9px Inter,system-ui,sans-serif}
+.drag-slipx-stamp{position:absolute;left:58%;top:70%;transform:translate(-50%,-50%) rotate(-14deg);text-decoration:none;font:900 15px Inter,system-ui,sans-serif;letter-spacing:.1em;color:#c2185b;border:2px solid #c2185b;border-radius:4px;padding:2px 6px;opacity:.85;animation:dragSlipStamp .5s 1.5s both}
+.drag-slipx.is-won .drag-slipx-stamp{color:#D9A441;border-color:#D9A441;background:rgba(0,0,0,.55)}
+.drag-slipx-t{margin:0;max-width:560px;padding:0 12px;font:600 13px/1.5 Inter,system-ui,sans-serif;color:#e6e6ea;animation:dragCineFade .8s 1.2s both}
+@keyframes dragSlipIn{from{opacity:0;transform:translateY(30px) rotate(6deg)}to{opacity:1;transform:rotate(-3deg)}}
+@keyframes dragSlipStamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(2.2)}70%{opacity:.95;transform:translate(-50%,-50%) rotate(-14deg) scale(.95)}100%{opacity:.85;transform:translate(-50%,-50%) rotate(-14deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.drag-slipx *{animation:none!important}}
+@media (max-width:768px){
+  .drag-series-b{padding:6px 10px;font-size:11px}
+  .drag-slipx{gap:4px}
+  .drag-slipx-row{gap:4px}
+  .drag-slipx-car figcaption{font-size:10px}
+  .drag-slipx-doc{width:32%;padding:6px 6px 8px}
+  .drag-slipx-doc b{font-size:11px;letter-spacing:.06em}
+  .drag-slipx-doc span{font-size:7px}
+  .drag-slipx-doc em{font-size:9px}
+  .drag-slipx-doc i,.drag-slipx-sig u{font-size:7px}
+  .drag-slipx-stamp{font-size:9px;padding:1px 4px;border-width:1.5px}
+  .drag-slipx-t{font-size:11px;line-height:1.4}
+}
+
+@media (min-width:769px) and (max-width:1219px){
+  .drag-slipx-doc{width:140px}
+}
+
+
+/* Round 11: car log under the showroom (shared base, phone tweak) */
+.drag-carlog{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:8px 0 10px;padding:8px 10px;border:1px solid #2a2a30;border-radius:10px;background:#0d0d10}
+.drag-carlog p{margin:0;color:#9a9aa2;font:600 11px Inter,system-ui,sans-serif}
+.drag-carlog p b{color:#fff;font:800 14px Inter,system-ui,sans-serif;margin-right:3px}
+.drag-carlog-t{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:5px}
+.drag-carlog-t.is-empty{color:#7a7a82;font:500 11px Inter,system-ui,sans-serif}
+.drag-carlog-t span{display:inline-flex;flex-direction:column;padding:4px 8px;border-radius:7px;background:#17171c;border:1px solid #26262c;color:#bdbdc4;font:600 10px Inter,system-ui,sans-serif}
+.drag-carlog-t span b{color:#D9A441;font:800 12px ui-monospace,Menlo,monospace}
+.drag-carlog-t span.is-coast{background:linear-gradient(180deg,#3a1f3d,#5a2a2a)}
+.drag-carlog-t span.is-outback{background:linear-gradient(180deg,#4a2a16,#5a3418)}
+.drag-carlog-t span.is-day{background:linear-gradient(180deg,#22344a,#3a3628)}
+@media (max-width:768px){.drag-carlog{gap:4px 10px}.drag-carlog p b{font-size:13px}}
+
+/* Round 11: phones show toasts over the track, clear of the WIN banner and the rev counter */
+@media (max-width:768px){.drag-toast,.drag-page.is-full .drag-toast{top:40%}}
+
+
+/* Round 12 (15 Dec 2026) */
+/* Industrial estate track chips */
+.drag-champ-r li.is-estate{background:linear-gradient(180deg,#2a1d12,#7a4a1e)}
+.drag-carlog-t span.is-estate{background:linear-gradient(180deg,#24180f,#3e2a16)}
+/* car log: ET trend sparkline */
+.drag-spark{flex:1 1 100%;display:flex;align-items:center;gap:10px}
+.drag-spark svg{flex:0 0 auto;background:#121216;border:1px solid #26262c;border-radius:7px}
+.drag-spark polyline{fill:none;stroke:#D9A441;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.drag-spark circle{fill:#fff}
+.drag-spark span{color:#9a9aa2;font:500 11px Inter,system-ui,sans-serif}
+.drag-spark span b{display:block;color:#f2f2f2;font:700 12px Inter,system-ui,sans-serif}
+.drag-spark i{font-style:normal;font-weight:700}
+.drag-spark i.is-up{color:#46d38a}
+.drag-spark i.is-down{color:#ff6b6b}
+.drag-spark.is-empty{color:#7a7a82;font:500 11px Inter,system-ui,sans-serif}
+/* Phones only: after the race the next race button is a normal height, the track gets the space */
+@media(max-width:768px){
+  .drag-page.is-full.is-done .drag-controls{min-height:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+  .drag-page.is-full.is-done .drag-controls .drag-go{height:56px;flex:1 1 auto}
+}
+/* Best times table: one row per car with a column for each of the 7 tracks (it wrapped onto two lines before) */
+.drag-bests-r{grid-template-columns:minmax(0,1.3fr) repeat(8,minmax(0,1fr))}
+@media(max-width:768px){.drag-bests-r{gap:2px;padding:7px 6px;font-size:.6rem}.drag-bests-r.is-h{font-size:.56rem;letter-spacing:0}}
+/* Round 13: tyre smoke swatches (not owned ones show a small price dot) */
+.drag-smoke em{flex:1 1 100%;color:#7a7a82;font:500 11px Inter,system-ui,sans-serif;font-style:normal}
+.drag-lc.is-shop{position:relative;opacity:.7}
+.drag-lc.is-shop::after{content:"$";position:absolute;right:-4px;bottom:-4px;width:13px;height:13px;border-radius:50%;background:#0d0d10;border:1px solid #D9A441;color:#D9A441;font:800 8px/12px Inter,system-ui,sans-serif;text-align:center}
+
+/* Round 16: burnout board on the race menu (shared base, phone tweak below) */
+.drag-boboard{border:1px solid #2a2a2e;border-radius:10px;background:#0a0a0b;padding:10px 12px;margin:-2px 0 2px}
+.drag-boboard h4{margin:0 0 6px;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:#9a9aa2}
+.drag-boboard ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.drag-boboard li{display:grid;grid-template-columns:20px 44px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:.78rem;color:#c9c9cf}
+.drag-boboard li i{font-style:normal;color:#6b6b72}
+.drag-boboard li b{color:#d9a441}
+.drag-boboard li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drag-boboard li em{font-style:normal;color:#6b6b72;font-size:.7rem}
+.drag-boboard li.is-me span{color:#f2f2f2}
+.drag-boboard.is-empty p{margin:0;color:#9a9aa2;font-size:.74rem}
+@media (max-width:768px){.drag-boboard li{font-size:.72rem;gap:6px;grid-template-columns:18px 38px minmax(0,1fr) auto}}
+/* Round 16, desktop only (1220px+): the after race button (Another race, Another burnout) is a normal 60px bar, the finish photo gets the room */
+@media(min-width:1220px){
+  .drag-page.is-full.is-done .drag-controls{min-height:0;padding:12px max(16px,calc(50vw - 520px)) calc(14px + env(safe-area-inset-bottom))}
+  .drag-page.is-full.is-done .drag-controls .drag-go{height:60px}
+}
+
+/* Round 17: lettering styles for the name on the car (shared base, phone tweak below) */
+.drag-pfonts{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.drag-pfont{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:74px;min-height:44px;padding:6px 10px;border:1px solid #2a2a2e;border-radius:8px;background:#0d0d10;color:#f2f2f2;cursor:pointer;text-transform:uppercase}
+.drag-pfont small{font:600 9px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;color:#9a9aa2}
+.drag-pfont.is-on{border-color:#d9a441;color:#d9a441}
+@media (max-width:768px){.drag-pfont{min-width:0;flex:1 1 30%;padding:6px 6px}}
+/* City night strip track chips */
+.drag-champ-r li.is-city{background:linear-gradient(180deg,#1c1238,#7a2a72)}
+.drag-carlog-t span.is-city{background:linear-gradient(180deg,#140f28,#3a1640)}
+/* Phones only: the best times table scrolls sideways with the car column pinned, so eight track columns stay readable */
+@media(max-width:768px){.drag-bests{overflow-x:auto;-webkit-overflow-scrolling:touch}.drag-bests-r{min-width:560px;font-size:.64rem}.drag-bests-r span:first-child{position:sticky;left:0;z-index:1;background:#0a0a0b;padding-right:4px}.drag-bests-r.is-h span:first-child{background:#0c0c0e}}
+/* Burnout round chip in the championship rounds row */
+.drag-champ-r li.is-burn{background:linear-gradient(180deg,#3a1a10,#9a3a1e)}
+/* Lettering size buttons (all layouts share the base; phones get full width thirds) */
+.drag-psize{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.drag-psize span{color:#9a9aa2;font-size:.72rem;min-width:44px}
+.drag-psize button{min-width:64px;min-height:40px;padding:0 10px;border:1px solid #2a2a2e;border-radius:8px;background:#0d0d10;color:#f2f2f2;font:600 .72rem/1 var(--font-body,sans-serif);cursor:pointer}
+.drag-psize button.is-on{border-color:#d9a441;color:#d9a441}
+@media (max-width:768px){.drag-psize button{flex:1 1 0;min-width:0}}
+/* Desktop only (1220px+): the side panel is narrow, so the best times table scrolls sideways with the car column pinned and a thin scrollbar */
+@media(min-width:1220px){.drag-bests{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3a3a40 transparent}.drag-bests-r{min-width:540px}.drag-bests-r span:first-child{position:sticky;left:0;z-index:1;background:#0a0a0b;padding-right:4px}.drag-bests-r.is-h span:first-child{background:#0c0c0e}}
+
+/* round 25: street race stake chips (all layouts) */
+.drag-stake-c{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.drag-stake-c button{min-height:36px;padding:0 6px;border:1px solid #2a2a2e;border-radius:8px;background:#050505;color:#f2f2f2;font:600 .72rem/1 var(--font-body,sans-serif);cursor:pointer}
+.drag-stake-c button.is-on{border-color:#d9a441;color:#d9a441;background:#141108}
+.drag-stake-c button:disabled{opacity:.4;cursor:not-allowed}
+
+/* round 27: reward liveries locked until earned (all layouts) */
+.drag-liv.is-lock{opacity:.6}
+.drag-liv.is-lock em{color:#d9a441}
+/* round 31: gold neon livery colour swatch (Raven rematch prize), shared by all layouts */
+.drag-lc.is-gold{box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 0 8px rgba(255,213,74,.8)}
+.drag-lc.is-gold.is-on{box-shadow:0 0 0 2px #D9A441,0 0 10px rgba(255,213,74,.9)}
+.drag-lc.is-lock{opacity:.35;cursor:not-allowed}
+/* round 32: best times table has 10 track columns (salt lake added) */
+.drag-bests-r{grid-template-columns:minmax(0,1.3fr) repeat(10,minmax(0,1fr))}
+@media(max-width:768px){.drag-bests-r{min-width:620px}}
+@media(min-width:1220px){.drag-bests-r{min-width:600px}}
+/* round 34: speed week board under the Speed week card (shared by all layouts) */
+.drag-speedwk{margin-top:-2px}
+.drag-speedwk-e{margin:6px 0 2px;color:#9a9aa2;font-size:.8rem}

@@ -1272,7 +1272,7 @@ body.querySelectorAll('[data-restore-thread]').forEach(b=>b.onclick=async()=>{b.
 body.querySelectorAll('[data-restore-post]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await AdminMod.restorePost(b.dataset.restorePost);toast('Reply restored.');adminPage()}catch(ex){b.disabled=false;toast(ex.message||'Could not restore that.','error')}});
 body.querySelectorAll('[data-report-review]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await Reports.review(b.dataset.reportReview);b.closest('.report-row').remove();toast('Marked reviewed.')}catch(ex){b.disabled=false;toast(ex.message||'Could not update that report.','error')}})}
 function canSeeReports(){return !!(Auth.user&&Auth.profile&&Auth.profile.is_admin)}
-const GAMES=[{id:'drag',name:'Drag Race',blurb:'Quarter mile. Pick a car, hold through the ambers and launch on green.',js:'drag.js?v=3',css:'drag.css?v=2',run:()=>window.dragRace&&window.dragRace()}];
+const GAMES=[{id:'drag',name:'Drag Race',blurb:'Quarter mile. Pick a car, hold through the ambers and launch on green.',js:'drag.js?v=8',css:'drag.css?v=6',run:()=>window.dragRace&&window.dragRace()}];
 const gameLoads={};
 function loadGameAssets(g){
   if(gameLoads[g.id])return gameLoads[g.id];
