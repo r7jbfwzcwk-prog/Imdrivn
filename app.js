@@ -434,6 +434,7 @@ function askSignIn(message,next){setAuthNext(next);const key=String(next||'');co
 const LANE_CYCLE=['daily','4x4','performance','prestige','supercar','bikes'];
 let feedSnap=null,feedReturn=false,pendingRestore=false,lastRoute='',lastNonVinHash='#/',pullLock=false,pullGesture=null,laneWatch=0;
 function filtersKey(){return JSON.stringify(F)}
+function feedFiltersOn(){return !!(F.q||F.make||F.model||F.year||F.yearTo||F.km||F.dist)}
 function laneSequence(origin){if(origin==='all')return LANE_CYCLE.slice();if(LANE_CYCLE.indexOf(origin)<0)return ['all'];const at=LANE_CYCLE.indexOf(origin);return LANE_CYCLE.slice(at).concat(LANE_CYCLE.slice(0,at))}
 function chooseLane(m){if(!BUY_MODES.includes(m))m='all';const onDetail=hashParts().p==='car';if(onDetail){const same=!!(feedSnap&&feedSnap.buy===m);feedReturn=same;if(!same)feedSnap=null;setBuy(m);const next=buyHash();if(location.hash===next)route();else location.hash=next;return}feedReturn=false;feedSnap=null;setBuy(m);const h=location.hash;if(h==='#/buy'||h.startsWith('#/buy?')||h.startsWith('#/saved')||h===''||h==='#/'){if(hashParts().p==='buy'){const next=buyHash();if(location.hash===next)route();else location.hash=next}else route()}}
 function feedAnchor(){const bar=document.querySelector('.modebar');const line=(bar?bar.getBoundingClientRect().bottom:0)+12;const cards=[...document.querySelectorAll('#feed .post')];for(const card of cards){const r=card.getBoundingClientRect();if(r.bottom>line){const link=card.querySelector('a.car');return {href:link?link.getAttribute('href'):'',delta:r.top-line}}}return {href:'',delta:0,y:window.scrollY}}
@@ -495,6 +496,43 @@ try{
         return;
       }
       state.failed=true;
+    }
+  }
+  // BB-148: default newest Feed mixes user uploads, Play, Leadr QLD and Leadr ACT.
+  // View all: one mixed stream across every lane (no lane sections), so all four sources show right at the top.
+  // A picked lane: lane sections stay, and each lane is mixed within itself. Other sorts, search, filters, distance and Saved keep the normal order.
+  if(!state.saved&&!state.mixDone&&SORT==='new'&&!feedFiltersOn()){
+    state.mixDone=true;
+    let failed=false;
+    if(state.origin==='all'){
+      let rows=[],pins=[];
+      try{pins=await ListingStore.tops({mode:'all',filters:F})}catch(err){pins=[]}
+      try{rows=await ListingStore.inventory({mode:'all',filters:F,limit:500})}catch(e){failed=true}
+      if(state.token!==feedToken)return;
+      if(!failed){
+        const pinIds=new Set();
+        pins.forEach(l=>{if(l&&isTopAd(l)&&!state.seen.has(l.id)){pinIds.add(l.id);state.seen.add(l.id);state.items.push({lane:'all',listing:l})}});
+        SourceMix.interleave(rows.filter(l=>l&&!pinIds.has(l.id))).forEach(l=>{if(!state.seen.has(l.id)){state.seen.add(l.id);state.items.push({lane:'all',listing:l})}});
+      }
+    }else{
+      const lanes=state.lanes.slice();
+      let left=500;
+      for(const lane of lanes){
+        if(left<=0||state.token!==feedToken)break;
+        let rows=[],pins=[];
+        try{pins=await ListingStore.tops({mode:lane,filters:F})}catch(err){pins=[]}
+        try{rows=await ListingStore.inventory({mode:lane,filters:F,limit:left})}catch(e){failed=true;break}
+        if(state.token!==feedToken)return;
+        left-=rows.length;
+        const pinIds=new Set();
+        pins.forEach(l=>{if(l&&isTopAd(l)&&!state.seen.has(l.id)){pinIds.add(l.id);state.seen.add(l.id);state.items.push({lane,listing:l})}});
+        SourceMix.interleave(rows.filter(l=>l&&!pinIds.has(l.id))).forEach(l=>{if(!state.seen.has(l.id)){state.seen.add(l.id);state.items.push({lane,listing:l})}});
+      }
+    }
+    if(!failed){
+      state.streamDone=true;
+      paintFeed(state);paintEnd(state);if(io)io.disconnect();syncVisibleLane();
+      return;
     }
   }
   let hops=0;

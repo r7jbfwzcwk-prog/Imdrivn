@@ -1946,6 +1946,7 @@ const HomeFeed = {
     const k = this.key(mode);
     const e = this.readAll()[k];
     if (!e || !Array.isArray(e.tops) || !Array.isArray(e.latest) || !(Date.now() - (+e.ts || 0) < this.MAX_AGE)) return null;
+    if (!e.mixed) return null; // BB-148: ignore caches saved before the source mix
     return { raw: e, sig: this.sig(e), ts: +e.ts };
   },
   save(mode, raw) {
@@ -2008,8 +2009,12 @@ const HomeFeed = {
     return { tops: a.data || [], latest: b.data || [] };
   },
   async fresh(mode) {
-    const raw = (await this.fromEdge(mode)) || (await this.fromSupabase(mode).catch(() => null));
-    if (!raw) return null;
+    const mixedTask = SourceMix.latest(mode, 12).catch(() => null);
+    let raw = (await this.fromEdge(mode)) || (await this.fromSupabase(mode).catch(() => null));
+    const mixed = await mixedTask;
+    if (!raw && !mixed) return null;
+    raw = Object.assign({}, raw || { tops: [], latest: [] });
+    if (mixed && mixed.length) { raw.latest = mixed; raw.mixed = 1; }
     this.save(mode, raw);
     return { raw, sig: this.sig(raw) };
   },
@@ -2021,6 +2026,74 @@ const HomeFeed = {
   }
 };
 const BUY_MODE_KEYS = ['all', 'daily', '4x4', 'performance', 'prestige', 'supercar', 'bikes'];
+
+// BB-148: homepage Fresh and the default newest Feed mix four sources instead of showing only the newest bulk upload.
+// Buckets: user uploads (anyone other than Play and Leadr), Play Performance, Leadr Gold Coast (Miami, QLD), Leadr Canberra (Fyshwick, ACT).
+const SourceMix = {
+  PLAY_ID: 'a809bf87-65b7-49a1-8070-5d970223327b',
+  LEADR_ID: 'b676e093-0140-45c2-9e4f-f87b19dcd6b5',
+  ORDER: ['user', 'play', 'leadr-qld', 'leadr-act'],
+  bucketOf(row) {
+    const uid = String((row && row.user_id) || '');
+    if (uid === this.PLAY_ID) return 'play';
+    if (uid === this.LEADR_ID) {
+      const state = String((row && row.state) || '').trim().toUpperCase();
+      const suburb = String((row && row.suburb) || '').trim().toLowerCase();
+      const postcode = String((row && row.postcode) || '').trim();
+      return state === 'ACT' || suburb === 'fyshwick' || postcode === '2609' ? 'leadr-act' : 'leadr-qld';
+    }
+    return 'user';
+  },
+  stamp(row) {
+    const t = Date.parse((row && (row.sort_at || row.bumped_at || row.created_at)) || '');
+    return Number.isFinite(t) ? t : 0;
+  },
+  newestFirst(a, b) {
+    return (this.stamp(b) - this.stamp(a)) || String((b && b.id) || '').localeCompare(String((a && a.id) || ''));
+  },
+  // Round robin across the buckets, each newest first. Empty buckets are skipped so the rest keep rotating evenly.
+  interleave(rows) {
+    const buckets = {};
+    this.ORDER.forEach(k => { buckets[k] = []; });
+    (rows || []).forEach(r => { if (r) buckets[this.bucketOf(r)].push(r); });
+    this.ORDER.forEach(k => buckets[k].sort((a, b) => this.newestFirst(a, b)));
+    const out = [];
+    let left = (rows || []).filter(Boolean).length;
+    while (left > 0) {
+      let moved = false;
+      for (const k of this.ORDER) {
+        if (!buckets[k].length) continue;
+        out.push(buckets[k].shift());
+        left--;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return out;
+  },
+  bucketQuery(kind, mode, limit) {
+    let q = sb.from('listings').select(listingSelect(true)).eq('status', 'active');
+    const k = HomeFeed.key(mode);
+    if (k !== 'all') q = q.eq('mode', k);
+    if (kind === 'play') q = q.eq('user_id', this.PLAY_ID);
+    else if (kind === 'user') q = q.neq('user_id', this.PLAY_ID).neq('user_id', this.LEADR_ID);
+    else if (kind === 'leadr-act') q = q.eq('user_id', this.LEADR_ID).or('state.eq.ACT,suburb.ilike.fyshwick,postcode.eq.2609');
+    else q = q.eq('user_id', this.LEADR_ID).neq('state', 'ACT');
+    return applyListingSort(q, 'new').limit(limit);
+  },
+  // Latest rows for the home rail, fetched per source so Play and member cars are not cut off by the newest 24 bulk rows.
+  async latest(mode, limit) {
+    if (!sb) return null;
+    const n = Math.max(1, limit || 12);
+    try {
+      const res = await Promise.all(this.ORDER.map(kind => presenceRetry(() => this.bucketQuery(kind, mode, n))));
+      if (res.some(r => !r || r.error)) return null;
+      const seen = new Set(), rows = [];
+      res.forEach(r => (r.data || []).forEach(row => { if (row && !seen.has(row.id)) { seen.add(row.id); rows.push(row); } }));
+      return this.interleave(rows);
+    } catch (e) { return null; }
+  }
+};
 HomeFeed.kick();
 
 const ListingStore = {
