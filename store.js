@@ -8,6 +8,9 @@ const SB_KEY = 'sb_publishable_ULArPJ33URATevUZBgUaHQ_omVbqNOY';
 const bootSearch = location.search;
 const bootHash = location.hash;
 let bootOauth = false;
+/* Meta Pixel: provider that started an OAuth sign-in in this tab, read before the return handler clears imdrivn_oauth. */
+let bootOauthProvider = '';
+try { bootOauthProvider = String(sessionStorage.getItem('imdrivn_oauth') || '').toLowerCase(); } catch (e) {}
 try { bootOauth = !!sessionStorage.getItem('imdrivn_oauth'); } catch (e) {}
 function oauthProviderName(provider, description) {
   const p = String(provider || '').toLowerCase();
@@ -803,11 +806,13 @@ const Auth = {
     }
     if (data.session) {
       await this.refreshUser();
+      pixelTrackRegistration(data.user);
       if (pending) { try { await AccountSettings.setLocation(pending); } catch (e) {} }
       try { await this.acceptTerms(stamp, this.termsVersion); } catch (e) {}
       this.sendVerificationCode().catch(() => {});
       return { confirmed: true };
     }
+    pixelTrackRegistration(data.user);
     return { confirmed: false };
   },
   isEmailVerified() {
@@ -1327,9 +1332,51 @@ const ContactMessage = {
 Auth._resolveEntry = () => {};
 Auth.entryReady = new Promise(resolve => { Auth._resolveEntry = resolve; });
 addEventListener('pageshow', e => { if (e.persisted) Auth._oauthBusy = false; });
+/* Meta Pixel (BB-149): CompleteRegistration, once per new account, never for returning sign-ins.
+   Email sign-up calls pixelTrackRegistration() straight after a successful Auth.signUp.
+   Google/Apple: on the OAuth return, a new account is one whose auth user was created moments ago
+   (created_at within 10 minutes); a returning member's account is older, so it never fires.
+   Sent ids are remembered in localStorage so reloads or a second tab never send it twice. */
+const PIXEL_REG_KEY = 'imdrivn_pixel_reg';
+const PIXEL_REG_FRESH_MS = 10 * 60 * 1000;
+function pixelFbq() {
+  try { return typeof window.fbq === 'function' ? window.fbq : null; } catch (e) { return null; }
+}
+function pixelRegDone(id) {
+  try { return (JSON.parse(localStorage.getItem(PIXEL_REG_KEY) || '[]') || []).indexOf(id) >= 0; } catch (e) { return false; }
+}
+function pixelRegRemember(id) {
+  try {
+    const list = JSON.parse(localStorage.getItem(PIXEL_REG_KEY) || '[]') || [];
+    if (list.indexOf(id) < 0) list.push(id);
+    localStorage.setItem(PIXEL_REG_KEY, JSON.stringify(list.slice(-50)));
+  } catch (e) {}
+}
+function pixelTrackRegistration(user) {
+  try {
+    const fbq = pixelFbq();
+    const id = String((user && user.id) || '');
+    if (!fbq || !id || pixelRegDone(id)) return;
+    pixelRegRemember(id);
+    fbq('track', 'CompleteRegistration', { status: true });
+  } catch (e) {}
+}
+function pixelCheckOauthRegistration() {
+  try {
+    const provider = String(Auth.oauthReturnProvider || '').toLowerCase();
+    Auth.oauthReturnProvider = '';
+    if (provider !== 'google' && provider !== 'apple') return;
+    const user = Auth.user;
+    if (!user || Auth.recovery) return;
+    const created = Date.parse(user.created_at || '');
+    if (!created || Math.abs(Date.now() - created) > PIXEL_REG_FRESH_MS) return;
+    pixelTrackRegistration(user);
+  } catch (e) {}
+}
 Auth.ready = Auth.init();
 Auth.authReturn = (/[?&](code|token_hash)=/.test(bootSearch) || /access_token/.test(bootHash)) && !Auth.recovery && !oauthErrorMessage;
 Auth.emailLinkReturn = !!Auth.authReturn && !bootOauth;
+Auth.oauthReturnProvider = bootOauth ? bootOauthProvider : '';
 Auth.cleanUrl = cleanAuthUrl;
 
 /* Seconds to wait when Supabase refuses another confirmation email (rate limit). 0 when it is some other error. */
